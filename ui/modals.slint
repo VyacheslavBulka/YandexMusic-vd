@@ -303,6 +303,13 @@ export component AboutModal inherits Rectangle {
             VerticalLayout {
                 padding-top: Theme.spacer-size-l;
                 spacing: Theme.spacer-size-xs;
+                alignment: center;
+                Image {
+                    width: 40px;
+                    height: 40px;
+                    source: Icons.logo-mark;
+                    image-fit: contain;
+                }
                 Text {
                     text: App.app-name;
                     horizontal-alignment: center;
@@ -336,18 +343,32 @@ export component NotesModal inherits Rectangle {
     body := VerticalLayout {
         padding: 24px;
         spacing: 16px;
-        Text {
-            text: T.t("Что нового");
-            font-family: "YS Music Headline";
-            font-size: 22px;
-            font-weight: 700;
-            color: Theme.controls-color-primary-text-enabled-variant;
-        }
-        Text {
-            text: T.t("Версия ") + App.version;
-            font-size: 13px;
-            font-weight: 500;
-            color: Theme.controls-color-primary-text-enabled;
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Image {
+                width: 36px;
+                height: 36px;
+                source: Icons.logo-mark;
+                image-fit: contain;
+            }
+            VerticalLayout {
+                spacing: 2px;
+                alignment: center;
+                Text {
+                    text: T.t("Что нового");
+                    font-family: "YS Music Headline";
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: Theme.controls-color-primary-text-enabled-variant;
+                }
+                Text {
+                    text: T.t("Версия ") + App.version;
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: Theme.controls-color-primary-text-enabled;
+                }
+            }
         }
         flick := Flickable {
             // Если пунктов много — скролл внутри окна, а не вылезание за край.

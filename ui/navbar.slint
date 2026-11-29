@@ -64,10 +64,23 @@ export component Navbar inherits TouchArea {
     Image {
         x: 12px;
         y: 12px;
-        width: c ? 48px : 171px;
+        width: 48px;
         height: 48px;
-        source: c ? (Theme.dark ? Icons.logo-mark-dark : Icons.logo-mark) : (Theme.dark ? Icons.logo-dark : Icons.logo);
+        source: Icons.logo-mark;
         image-fit: contain;
+        TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { App.navigate(Page.wave); }
+        }
+    }
+    if !c: Text {
+        x: 68px;
+        y: 24px;
+        text: "YandexMusic VD";
+        font-family: "YS Music Headline";
+        font-size: 14px;
+        font-weight: 700;
+        color: Theme.controls-color-primary-text-enabled-variant;
         TouchArea {
             mouse-cursor: MouseCursor.pointer;
             clicked => { App.navigate(Page.wave); }

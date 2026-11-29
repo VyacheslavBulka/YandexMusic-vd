@@ -255,7 +255,7 @@ export component AppWindow inherits Window {
         FullscreenPlayer { }
     }
 
-    // Сплэш: логотип на чёрном, пока грузятся данные.
+    // Сплэш: золотая звезда на чёрном с пульсацией свечения.
     if App.booting && !App.logged-out: Rectangle {
         background: #000000;
         z: 100;
@@ -267,17 +267,26 @@ export component AppWindow inherits Window {
                 pulse = pulse > 0.6 ? 0.35 : 1;
             }
         }
+        // Мягкое золотое свечение за логотипом.
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 - 12px;
+            width: 160px + pulse * 24px;
+            height: 160px + pulse * 24px;
+            border-radius: self.width / 2;
+            background: #ffd60a.with-alpha(0.08 + pulse * 0.12);
+        }
         Image {
             x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            width: 168px;
-            height: 48px;
-            source: Theme.dark ? Icons.logo-dark : Icons.logo;
+            y: (parent.height - self.height) / 2 - 12px;
+            width: 112px + pulse * 8px;
+            height: 112px + pulse * 8px;
+            source: Icons.logo-mark;
             image-fit: contain;
-            opacity: pulse;
+            opacity: 0.75 + pulse * 0.25;
         }
         Text {
-            y: parent.height / 2 + 48px;
+            y: parent.height / 2 + 72px;
             width: parent.width;
             horizontal-alignment: center;
             text: T.t("Загрузка…");

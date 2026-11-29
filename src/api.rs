@@ -105,6 +105,7 @@ pub struct Track {
 
 /// Клип / видео к треку.
 #[derive(Clone, Debug, Default)]
+#[allow(dead_code)]
 pub struct Clip {
     pub id: String,
     pub title: String,

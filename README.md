@@ -1,5 +1,7 @@
 ﻿<div align="center">
 
+<img src="docs/logo.png" alt="YandexMusic VD" width="128" height="128">
+
 # YandexMusic VD
 
 **Неофициальный клиент Яндекс Музыки для Windows**  

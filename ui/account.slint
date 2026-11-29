@@ -716,11 +716,13 @@ export component LoginScreen inherits Rectangle {
         spacing: 0;
         alignment: start;
         Rectangle {
-            height: 40px;
+            height: 72px;
             Image {
                 x: (parent.width - self.width) / 2;
-                height: 32px;
-                source: Theme.dark ? Icons.logo-dark : Icons.logo;
+                width: 64px;
+                height: 64px;
+                source: Icons.logo-mark;
+                image-fit: contain;
             }
         }
         Rectangle { height: 32px; }

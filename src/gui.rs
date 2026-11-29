@@ -22,6 +22,7 @@ use slint::winit_030::{winit, WinitWindowAccessor};
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -1996,16 +1997,20 @@ fn load_id_icons(ui: &AppWindow) {
     });
 }
 
+fn brand_logo() -> Image {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons").join("brand.png");
+    Image::load_from_path(&path).unwrap_or_default()
+}
+
 fn set_icons(ui: &AppWindow, sprite: &Sprite) {
     let icons = ui.global::<Icons>();
     let none = HashMap::new();
     let get = |id: &str| sprite.image(id, &none);
-    let light_vars = HashMap::from([("--ym-logo-color-primary-back", "#000"), ("--ym-logo-text-color", "#000"), ("currentColor", "#fe0")]);
-    let dark_vars = HashMap::from([("--ym-logo-color-primary-back", "transparent"), ("--ym-logo-text-color", "#ff0"), ("currentColor", "#ff0")]);
-    icons.set_logo(sprite.image("musicLogoLeftRu", &light_vars));
-    icons.set_logo_dark(sprite.image("musicLogoLeftRu", &dark_vars));
-    icons.set_logo_mark(sprite.image("musicLogo", &light_vars));
-    icons.set_logo_mark_dark(sprite.image("musicLogo", &dark_vars));
+    let brand = brand_logo();
+    icons.set_logo(brand.clone());
+    icons.set_logo_dark(brand.clone());
+    icons.set_logo_mark(brand.clone());
+    icons.set_logo_mark_dark(brand);
     icons.set_nav_search(get("navigationSearch_xs"));
     icons.set_nav_wave(get("navigationMyVibe_xs"));
     icons.set_nav_trends(get("navigationForYouAndTrends_xs"));
@@ -5820,7 +5825,7 @@ fn scan_offline_tracks(root: &std::path::Path) -> Vec<crate::api::Track> {
             }
         }
     }
-    out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    out.sort_by_key(|a| a.title.to_lowercase());
     out
 }
 

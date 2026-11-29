@@ -146,6 +146,7 @@ pub enum Cmd {
     Leave(Sender<()>),
 }
 
+#[allow(clippy::large_enum_variant)]
 enum Msg {
     Cmd(Cmd),
     Seek { seconds: f32, track_generation: u64, request: u64 },
@@ -477,7 +478,7 @@ pub fn output_device_names() -> Vec<String> {
     {
         use rodio::cpal::traits::HostTrait;
         use rodio::DeviceTrait;
-        return rodio::cpal::default_host().output_devices().map(|list| list.filter_map(|dev| dev.name().ok()).filter(|n| !n.is_empty()).collect()).unwrap_or_default();
+        rodio::cpal::default_host().output_devices().map(|list| list.filter_map(|dev| dev.name().ok()).filter(|n| !n.is_empty()).collect()).unwrap_or_default()
     }
     #[cfg(not(windows))]
     Vec::new()
