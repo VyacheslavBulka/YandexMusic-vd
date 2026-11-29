@@ -195,6 +195,16 @@ pub fn music_dir() -> PathBuf {
         .unwrap_or_else(|| home().join("Music"))
 }
 
+pub fn documents_dir() -> PathBuf {
+    let dirs = std::fs::read_to_string(config_base().join("user-dirs.dirs")).unwrap_or_default();
+    dirs.lines()
+        .find_map(|l| l.strip_prefix("XDG_DOCUMENTS_DIR="))
+        .map(|v| v.trim().trim_matches('"').replace("$HOME", &home().to_string_lossy()))
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join("Documents"))
+}
+
 pub fn hostname() -> Option<String> {
     let name = std::fs::read_to_string("/proc/sys/kernel/hostname").ok()?;
     Some(name.trim().to_string()).filter(|n| !n.is_empty())

@@ -1369,9 +1369,20 @@ impl Ctx {
             return;
         }
         let Some(t) = self.view_track(i) else { return };
+        let model = self.tracks.clone();
+        if let Some(path) = t.local_path.as_deref().map(std::path::PathBuf::from).or_else(|| {
+            t.cover.as_deref().and_then(|c| c.strip_prefix("localcover:")).map(std::path::PathBuf::from)
+        }) {
+            if let Some(img) = local_file_cover(&path, 80) {
+                if let Some(mut row) = model.row_data(i) {
+                    row.cover = img;
+                    model.set_row_data(i, row);
+                }
+            }
+            return;
+        }
         let size = self.size_for(40.0);
         let Some(url) = t.cover_url(size) else { return };
-        let model = self.tracks.clone();
         self.images.get_cancellable(&url, size, move |img| {
             with_ctx(|c| {
                 if c.view_track(i).is_some_and(|x| x.id == t.id) {
@@ -1777,9 +1788,10 @@ fn reveal(ui: &AppWindow) {
 }
 
 const CHANGELOG: &[&str] = &[
+    "Скачанное: длительность/обложки и карточка в плейлистах",
+    "История поиска своим дизайном; акцент во «Внешнем виде»",
+    "Настройки VD в Documents\\YandexMusic VD\\prefs.json",
     "Донат DonationAlerts; логотип — золотая звезда vyachdev",
-    "Авторство: основа SpolzerMod/yamusic-rs, доработал vyachdev",
-    "Логотип в splash, навбаре, exe и README",
     "Проект переименован в YandexMusic VD (только Windows)",
     "Офлайн: «Скачанное» — слушайте уже скачанные треки с диска",
     "Сплэш при запуске, плавный выход из полноэкранного плеера",
@@ -3727,6 +3739,26 @@ impl Ctx {
             ui.global::<Theme>().set_dark(app.get_page() == Page::Wave || dark);
             return;
         }
+        if let Some(accent) = id.strip_prefix("accent:") {
+            app.set_color_accent(accent.into());
+            {
+                let mut st = self.st.borrow_mut();
+                st.cfg.color_accent = accent.to_string();
+                st.cfg.save();
+                apply_appearance(&ui, &st.cfg.color_accent, &st.cfg.radius_mode);
+            }
+            return;
+        }
+        if let Some(mode) = id.strip_prefix("radius:") {
+            app.set_radius_mode(mode.into());
+            {
+                let mut st = self.st.borrow_mut();
+                st.cfg.radius_mode = mode.to_string();
+                st.cfg.save();
+                apply_appearance(&ui, &st.cfg.color_accent, &st.cfg.radius_mode);
+            }
+            return;
+        }
         if id == "explicit" {
             let allow = !app.get_allow_explicit();
             app.set_allow_explicit(allow);
@@ -4398,24 +4430,21 @@ impl Ctx {
             self.toast(format!("В «{}» нет скачанных треков", dir.display()));
             return;
         }
-        let Some(net) = self.st.borrow().net.clone() else {
-            // Без сети всё равно можно слушать локальное: кладём список вручную.
-            self.show_offline_list(tracks);
-            return;
-        };
-        net.put_list(
-            "offline",
-            crate::net::ListData {
-                kind: crate::player::ListKind::Tracks,
-                title: "Скачанное".into(),
-                covers: Vec::new(),
-                tracks,
-                playlist: None,
-                album: None,
-                artist: None,
-            },
-        );
-        self.navigate(Page::List, Some("offline".into()), true);
+        if let Some(net) = self.st.borrow().net.clone() {
+            net.put_list(
+                "offline",
+                crate::net::ListData {
+                    kind: crate::player::ListKind::Tracks,
+                    title: "Скачанное".into(),
+                    covers: Vec::new(),
+                    tracks: tracks.clone(),
+                    playlist: None,
+                    album: None,
+                    artist: None,
+                },
+            );
+        }
+        self.show_offline_list(tracks);
     }
 
     fn show_offline_list(self: &Rc<Self>, tracks: Vec<crate::api::Track>) {
@@ -4436,6 +4465,15 @@ impl Ctx {
         if let Data::List(l) = &*data {
             self.show_list_header(l);
             self.apply_filter();
+            // Обложка плейлиста — из тегов первого трека.
+            if let Some(path) = l.tracks.first().and_then(|t| t.local_path.as_deref()) {
+                if let Some(img) = local_file_cover(std::path::Path::new(path), 400) {
+                    self.ui().global::<App>().set_list_cover(img);
+                }
+            }
+            let meta = format!("{} · {}", crate::i18n::tr("Скачанное"), tracks_word(l.tracks.len() as u64));
+            self.ui().global::<App>().set_list_meta(meta.into());
+            self.ui().global::<App>().set_list_kind_label(crate::i18n::tr("Плейлист").into());
         }
         self.ui().global::<App>().set_page(Page::List);
     }
@@ -5807,7 +5845,10 @@ fn scan_offline_tracks(root: &std::path::Path) -> Vec<crate::api::Track> {
         let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Трек");
         let (artists, title) = match stem.split_once(" — ") {
             Some((a, t)) => (a.trim().to_string(), t.trim().to_string()),
-            None => (String::new(), stem.to_string()),
+            None => match stem.split_once(" - ") {
+                Some((a, t)) => (a.trim().to_string(), t.trim().to_string()),
+                None => (String::new(), stem.to_string()),
+            },
         };
         out.push(crate::api::Track::from_local_file(&path, artists, title));
     };
@@ -5830,6 +5871,22 @@ fn scan_offline_tracks(root: &std::path::Path) -> Vec<crate::api::Track> {
     }
     out.sort_by_key(|a| a.title.to_lowercase());
     out
+}
+
+/// Обложка из тегов локального файла → Image для UI.
+fn local_file_cover(path: &std::path::Path, px: u32) -> Option<Image> {
+    let bytes = crate::tags::local_cover_jpeg(path)?;
+    let mut img = image::load_from_memory(&bytes).ok()?.to_rgba8();
+    if img.width() > px || img.height() > px {
+        let (w, h) = if img.width() >= img.height() {
+            (px, (px as u64 * img.height() as u64 / img.width() as u64).max(1) as u32)
+        } else {
+            ((px as u64 * img.width() as u64 / img.height() as u64).max(1) as u32, px)
+        };
+        img = image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle);
+    }
+    let buf = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(img.as_raw(), img.width(), img.height());
+    Some(Image::from_rgba8(buf))
 }
 
 fn music_dir(cfg: &Config) -> std::path::PathBuf {

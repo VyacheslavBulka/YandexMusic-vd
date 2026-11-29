@@ -83,9 +83,31 @@ export component SearchPage inherits Rectangle {
                 }
             }
 
-            // История: лента обложек, как в официальном приложении, и отдельно строка последних запросов.
+            // История — отдельный дизайн (не копия «Популярного»): баннер, чипы, сетка 2×N.
             if !typing && App.search-tab == 1: VerticalLayout {
-                spacing: 8px;
+                spacing: 20px;
+                Rectangle {
+                    height: 96px;
+                    border-radius: Theme.radius-size-xl;
+                    background: @linear-gradient(145deg, #ffd60a22 0%, #ff7a4520 48%, #7e57ff18 100%);
+                    Text {
+                        x: 20px;
+                        y: 22px;
+                        text: T.t("Ваша история");
+                        font-family: "YS Music Headline";
+                        font-size: Theme.font-size-headline-m;
+                        font-weight: 700;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                    }
+                    Text {
+                        x: 20px;
+                        y: 56px;
+                        text: T.t("Недавние запросы и то, что вы открывали");
+                        font-size: Theme.font-size-label-m;
+                        font-weight: 500;
+                        color: Theme.controls-color-primary-text-enabled;
+                    }
+                }
                 if App.search-history.length == 0 && App.search-recent.length == 0: Text {
                     text: T.t("Здесь появится то, что вы искали");
                     font-size: Theme.font-size-label-m;
@@ -93,27 +115,30 @@ export component SearchPage inherits Rectangle {
                     color: Theme.controls-color-primary-text-enabled;
                 }
                 if App.search-recent.length > 0: VerticalLayout {
-                    spacing: 8px;
+                    spacing: 12px;
                     Text {
                         text: T.t("Недавние запросы");
-                        font-size: Theme.font-size-label-m;
-                        font-weight: 500;
-                        color: Theme.controls-color-primary-text-enabled;
+                        font-family: "YS Music Headline";
+                        font-size: Theme.font-size-headline-s;
+                        font-weight: 700;
+                        color: Theme.controls-color-primary-text-enabled-variant;
                     }
                     Flickable {
-                        height: 40px;
+                        height: 44px;
                         content-width: queries.preferred-width;
                         queries := HorizontalLayout {
                             spacing: 8px;
                             alignment: start;
                             for q in App.search-recent: Rectangle {
-                                height: 32px;
-                                border-radius: 16px;
+                                height: 36px;
+                                border-radius: 18px;
                                 background: Theme.controls-color-secondary-default-enabled;
                                 HorizontalLayout {
                                     padding-left: 14px;
                                     padding-right: 14px;
+                                    spacing: 8px;
                                     alignment: center;
+                                    Icon { source: Icons.search; size: 16px; colorize: Theme.controls-color-primary-text-enabled; }
                                     Text {
                                         text: q;
                                         font-size: Theme.font-size-label-s;
@@ -129,7 +154,62 @@ export component SearchPage inherits Rectangle {
                         }
                     }
                 }
-                Shelf { title: T.t("История поиска"); block: "search-history"; items: App.search-history; size: 156px; arrows: true; }
+                if App.search-history.length > 0: VerticalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: T.t("Недавно открывали");
+                        font-family: "YS Music Headline";
+                        font-size: Theme.font-size-headline-s;
+                        font-weight: 700;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                    }
+                    Rectangle {
+                        height: ceil(min(12, App.search-history.length) / 2.0) * 88px;
+                        for item[i] in App.search-history: Rectangle {
+                            visible: i < 12;
+                            x: mod(i, 2) * (col-w + 24px);
+                            y: floor(i / 2) * 88px;
+                            width: col-w;
+                            height: 80px;
+                            border-radius: Theme.radius-size-l;
+                            background: hist-ta.has-hover ? Theme.surface-color-primary-enabled-list : Theme.controls-color-secondary-default-enabled;
+                            animate background { duration: App.motion ? 120ms : 0ms; }
+                            Cover {
+                                x: 8px;
+                                y: 8px;
+                                width: 64px;
+                                height: 64px;
+                                radius: Theme.radius-size-m;
+                                round: item.round;
+                                source: item.cover;
+                            }
+                            Text {
+                                x: 84px;
+                                y: 18px;
+                                width: parent.width - 96px;
+                                text: item.title;
+                                overflow: elide;
+                                font-size: Theme.font-size-label-m;
+                                font-weight: 700;
+                                color: Theme.controls-color-primary-text-enabled-variant;
+                            }
+                            Text {
+                                x: 84px;
+                                y: 42px;
+                                width: parent.width - 96px;
+                                text: item.subtitle;
+                                overflow: elide;
+                                font-size: Theme.font-size-label-s;
+                                font-weight: 500;
+                                color: Theme.controls-color-primary-text-enabled;
+                            }
+                            hist-ta := TouchArea {
+                                mouse-cursor: MouseCursor.pointer;
+                                clicked => { App.open-card("search-history", i); }
+                            }
+                        }
+                    }
+                }
             }
 
             // Результаты по запросу

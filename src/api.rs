@@ -138,6 +138,7 @@ impl Track {
                 decomposed: Vec::new(),
             }]
         };
+        let duration_ms = crate::tags::local_duration_ms(path);
         Self {
             playlist_slot: None,
             id,
@@ -146,8 +147,9 @@ impl Track {
             version: String::new(),
             artists,
             artist_list,
-            duration_ms: 0,
-            cover: None,
+            duration_ms,
+            // Маркер: обложку читаем из тегов файла в request_cover.
+            cover: Some(format!("localcover:{}", path.to_string_lossy())),
             cutout: None,
             explicit: false,
             lyrics: false,
@@ -190,7 +192,11 @@ impl Track {
     }
 
     pub fn cover_url(&self, size: u32) -> Option<String> {
-        self.cover.as_deref().map(|c| pic(c, size))
+        let c = self.cover.as_deref()?;
+        if c.starts_with("localcover:") {
+            return Some(c.to_string());
+        }
+        Some(pic(c, size))
     }
 
     /// Фото над названием в «Моей волне», как у `VibePage` оригинала: только при главном

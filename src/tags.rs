@@ -120,6 +120,115 @@ pub fn existing_id3_len(head: &[u8]) -> usize {
     10 + size + footer
 }
 
+/// Длительность локального файла в миллисекундах (через rodio/symphonia).
+pub fn local_duration_ms(path: &std::path::Path) -> u64 {
+    use rodio::Source;
+    let Ok(file) = std::fs::File::open(path) else { return 0 };
+    let Ok(dec) = rodio::Decoder::new(std::io::BufReader::new(file)) else { return 0 };
+    dec.total_duration().map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+/// Обложка из ID3 APIC (mp3) или заглушка: None если тега нет.
+pub fn local_cover_jpeg(path: &std::path::Path) -> Option<Vec<u8>> {
+    let data = std::fs::read(path).ok()?;
+    if data.len() >= 4 && &data[..4] == b"fLaC" {
+        return flac_cover(&data);
+    }
+    let tag_len = existing_id3_len(&data);
+    if tag_len < 10 || tag_len > data.len() {
+        return None;
+    }
+    id3_cover(&data[10..tag_len])
+}
+
+fn id3_cover(frames: &[u8]) -> Option<Vec<u8>> {
+    let mut i = 0;
+    while i + 10 <= frames.len() {
+        let id = &frames[i..i + 4];
+        let size = u32::from_be_bytes(frames[i + 4..i + 8].try_into().ok()?) as usize;
+        i += 10;
+        if size == 0 || i + size > frames.len() {
+            break;
+        }
+        if id == b"APIC" {
+            let body = &frames[i..i + size];
+            // encoding(1) + mime\0 + picture_type(1) + desc\0 + image
+            if body.is_empty() {
+                return None;
+            }
+            let mut p = 1usize;
+            while p < body.len() && body[p] != 0 {
+                p += 1;
+            }
+            p += 1; // mime nul
+            if p >= body.len() {
+                return None;
+            }
+            p += 1; // picture type
+            // description until nul (encoding 0: latin1; encoding 1/2: utf16 with 00 00)
+            let enc = body[0];
+            if enc == 0 || enc == 3 {
+                while p < body.len() && body[p] != 0 {
+                    p += 1;
+                }
+                p += 1;
+            } else {
+                while p + 1 < body.len() && !(body[p] == 0 && body[p + 1] == 0) {
+                    p += 2;
+                }
+                p += 2;
+            }
+            if p < body.len() {
+                return Some(body[p..].to_vec());
+            }
+            return None;
+        }
+        if id == b"\0\0\0\0" {
+            break;
+        }
+        i += size;
+    }
+    None
+}
+
+fn flac_cover(data: &[u8]) -> Option<Vec<u8>> {
+    // Skip "fLaC", walk metadata blocks until picture (type 6).
+    let mut i = 4usize;
+    while i + 4 <= data.len() {
+        let header = data[i];
+        let size = ((data[i + 1] as usize) << 16) | ((data[i + 2] as usize) << 8) | data[i + 3] as usize;
+        let kind = header & 0x7F;
+        let last = header & 0x80 != 0;
+        i += 4;
+        if i + size > data.len() {
+            break;
+        }
+        if kind == 6 && size > 32 {
+            let block = &data[i..i + size];
+            let mime_len = u32::from_be_bytes(block[4..8].try_into().ok()?) as usize;
+            let mut p = 8 + mime_len;
+            if p + 4 > block.len() {
+                break;
+            }
+            let desc_len = u32::from_be_bytes(block[p..p + 4].try_into().ok()?) as usize;
+            p += 4 + desc_len + 16; // skip desc + width/height/depth/colors
+            if p + 4 > block.len() {
+                break;
+            }
+            let img_len = u32::from_be_bytes(block[p..p + 4].try_into().ok()?) as usize;
+            p += 4;
+            if p + img_len <= block.len() {
+                return Some(block[p..p + img_len].to_vec());
+            }
+        }
+        i += size;
+        if last {
+            break;
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

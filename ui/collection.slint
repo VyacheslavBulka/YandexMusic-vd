@@ -194,10 +194,10 @@ component CollectionContent inherits TouchArea {
                 }
             }
 
-            // «Мои плейлисты»: вкладки и карточки 186.
+            // «Мои плейлисты»: вкладки и карточки 186. На первой вкладке — «Новый» и «Скачанное».
             Rectangle {
                 height: 402px;
-                property <int> shift: App.playlist-tab == 0 ? 1 : 0;
+                property <int> shift: App.playlist-tab == 0 ? 2 : 0;
                 BlockHeader { x: 0; y: 0; text: T.t("Мои плейлисты"); clicked => { App.open-grid("playlists", T.t("Плейлисты")); } }
                 HorizontalLayout {
                     y: 37px;
@@ -210,7 +210,7 @@ component CollectionContent inherits TouchArea {
                         clicked => { App.select-playlist-tab(i); }
                     }
                 }
-                if shift == 1: Rectangle {
+                if App.playlist-tab == 0: Rectangle {
                     x: 0;
                     y: 89px;
                     width: 186px;
@@ -233,6 +233,31 @@ component CollectionContent inherits TouchArea {
                     new-ta := TouchArea {
                         mouse-cursor: MouseCursor.pointer;
                         clicked => { App.create-playlist(); }
+                    }
+                }
+                if App.playlist-tab == 0: Rectangle {
+                    x: 202px;
+                    y: 89px;
+                    width: 186px;
+                    height: 186px + 26px;
+                    Rectangle {
+                        y: 0;
+                        height: 186px;
+                        border-radius: Theme.radius-size-s;
+                        background: offline-ta.has-hover ? Theme.controls-color-secondary-default-enabled : Theme.controls-color-secondary-default-disabled;
+                        animate background { duration: App.motion ? 150ms : 0ms; }
+                        Icon { source: Icons.download-small; size: 40px; colorize: Theme.controls-color-primary-default-enabled; }
+                    }
+                    Text {
+                        y: 194px;
+                        text: T.t("Скачанное");
+                        font-size: Theme.font-size-label-s;
+                        font-weight: 500;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                    }
+                    offline-ta := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => { App.open-offline(); }
                     }
                 }
                 for i in min(App.playlists.length, max(0, root.card-count - shift)): CardTile {

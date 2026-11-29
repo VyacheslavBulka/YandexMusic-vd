@@ -644,6 +644,10 @@ pub fn music_dir() -> PathBuf {
     PathBuf::from(std::env::var("USERPROFILE").unwrap_or_else(|_| ".".into())).join("Music")
 }
 
+pub fn documents_dir() -> PathBuf {
+    PathBuf::from(std::env::var("USERPROFILE").unwrap_or_else(|_| ".".into())).join("Documents")
+}
+
 pub fn hostname() -> Option<String> {
     std::env::var("COMPUTERNAME").ok()
 }

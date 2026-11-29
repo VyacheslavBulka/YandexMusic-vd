@@ -212,7 +212,7 @@ export component AccountMenu inherits Rectangle {
             x: 12px;
             y: 339px - 4px - self.height;
             width: 296px;
-            height: 3 * 48px;
+            height: 8 * 48px;
             border-radius: 20px;
             background: bg-sub;
             drop-shadow-blur: 16px;
@@ -222,6 +222,11 @@ export component AccountMenu inherits Rectangle {
             PickRow { y: 0; width: parent.width; ink: ink; icon: Icons.id-appearance; text: T.t("Всегда светлый"); selected: App.theme-mode == "light"; clicked => { root.act("theme:light"); } }
             PickRow { y: 48px; width: parent.width; ink: ink; icon: Icons.id-dark; text: T.t("Всегда тёмный"); selected: App.theme-mode == "dark"; clicked => { root.act("theme:dark"); } }
             PickRow { y: 96px; width: parent.width; ink: ink; icon: Icons.id-system; text: T.t("Как в системе"); selected: App.theme-mode != "light" && App.theme-mode != "dark"; clicked => { root.act("theme:system"); } }
+            PickRow { y: 144px; width: parent.width; ink: ink; text: T.t("Акцент: жёлтый"); selected: App.color-accent == "yellow" || App.color-accent == ""; clicked => { root.act("accent:yellow"); } }
+            PickRow { y: 192px; width: parent.width; ink: ink; text: T.t("Акцент: синий"); selected: App.color-accent == "blue"; clicked => { root.act("accent:blue"); } }
+            PickRow { y: 240px; width: parent.width; ink: ink; text: T.t("Акцент: коралл"); selected: App.color-accent == "coral"; clicked => { root.act("accent:coral"); } }
+            PickRow { y: 288px; width: parent.width; ink: ink; text: T.t("Акцент: мята"); selected: App.color-accent == "mint"; clicked => { root.act("accent:mint"); } }
+            PickRow { y: 336px; width: parent.width; ink: ink; text: T.t("Скругление: обычные"); selected: App.radius-mode == "normal" || App.radius-mode == ""; clicked => { root.act("radius:normal"); } }
         }
     }
 }
@@ -535,16 +540,6 @@ export component SettingsPage inherits Rectangle {
                 ModeOption { title: T.t("В конце трека"); selected: App.sleep-choice == -1; clicked => { App.setting("sleep:end"); } }
             }
             SettingItem {
-                title: T.t("Фон");
-                desc: App.wallpaper-label == "" ? T.t("Не выбран") : App.wallpaper-label;
-                clicked => { App.setting("wallpaper"); }
-            }
-            if App.has-wallpaper: SettingItem {
-                title: T.t("Убрать фон");
-                desc: T.t("Картинка или GIF за интерфейсом");
-                clicked => { App.setting("wallpaper-clear"); }
-            }
-            SettingItem {
                 title: T.t("Скачивать в FLAC");
                 desc: T.t("Без потерь, если у трека есть такая версия. Если нет, скачается MP3");
                 toggle: true;
@@ -564,47 +559,71 @@ export component SettingsPage inherits Rectangle {
                 clicked => { App.setting("show-explicit"); }
             }
             VerticalLayout {
-                spacing: 8px;
+                spacing: 12px;
                 Text {
                     height: 24px;
-                    text: T.t("Цвет акцента");
+                    text: T.t("Внешний вид");
                     vertical-alignment: center;
                     font-size: 16px;
                     font-weight: 700;
                     color: Theme.controls-color-primary-text-enabled-variant;
                 }
-                ModeOption { title: T.t("Жёлтый"); selected: App.color-accent == "yellow" || App.color-accent == ""; clicked => { App.setting("accent:yellow"); } }
-                ModeOption { title: T.t("Синий"); selected: App.color-accent == "blue"; clicked => { App.setting("accent:blue"); } }
-                ModeOption { title: T.t("Коралл"); selected: App.color-accent == "coral"; clicked => { App.setting("accent:coral"); } }
-                ModeOption { title: T.t("Мята"); selected: App.color-accent == "mint"; clicked => { App.setting("accent:mint"); } }
-            }
-            VerticalLayout {
-                spacing: 8px;
                 Text {
-                    height: 24px;
-                    text: T.t("Закругление");
-                    vertical-alignment: center;
-                    font-size: 16px;
-                    font-weight: 700;
-                    color: Theme.controls-color-primary-text-enabled-variant;
+                    text: T.t("Тема, акцент и скругление также в меню профиля → Внешний вид");
+                    wrap: word-wrap;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: Theme.controls-color-primary-text-enabled;
                 }
-                ModeOption { title: T.t("Острые углы"); selected: App.radius-mode == "sharp"; clicked => { App.setting("radius:sharp"); } }
-                ModeOption { title: T.t("Обычные"); selected: App.radius-mode == "normal" || App.radius-mode == ""; clicked => { App.setting("radius:normal"); } }
-                ModeOption { title: T.t("Мягкие"); selected: App.radius-mode == "round"; clicked => { App.setting("radius:round"); } }
-            }
-            SettingItem {
-                title: T.t("Клипы к трекам");
-                desc: T.t("Кнопка клипа у песен, у которых есть видео в Яндекс Музыке");
-                toggle: true;
-                on: App.show-clips;
-                clicked => { App.setting("show-clips"); }
-            }
-            SettingItem {
-                title: T.t("Новый дизайн поиска");
-                desc: T.t("Более насыщенная и крупная страница поиска");
-                toggle: true;
-                on: App.search-modern;
-                clicked => { App.setting("search-modern"); }
+                VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: T.t("Цвет акцента");
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                    }
+                    ModeOption { title: T.t("Жёлтый"); selected: App.color-accent == "yellow" || App.color-accent == ""; clicked => { App.setting("accent:yellow"); } }
+                    ModeOption { title: T.t("Синий"); selected: App.color-accent == "blue"; clicked => { App.setting("accent:blue"); } }
+                    ModeOption { title: T.t("Коралл"); selected: App.color-accent == "coral"; clicked => { App.setting("accent:coral"); } }
+                    ModeOption { title: T.t("Мята"); selected: App.color-accent == "mint"; clicked => { App.setting("accent:mint"); } }
+                }
+                VerticalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: T.t("Закругление");
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.controls-color-primary-text-enabled-variant;
+                    }
+                    ModeOption { title: T.t("Острые углы"); selected: App.radius-mode == "sharp"; clicked => { App.setting("radius:sharp"); } }
+                    ModeOption { title: T.t("Обычные"); selected: App.radius-mode == "normal" || App.radius-mode == ""; clicked => { App.setting("radius:normal"); } }
+                    ModeOption { title: T.t("Мягкие"); selected: App.radius-mode == "round"; clicked => { App.setting("radius:round"); } }
+                }
+                SettingItem {
+                    title: T.t("Фон");
+                    desc: App.wallpaper-label == "" ? T.t("Не выбран") : App.wallpaper-label;
+                    clicked => { App.setting("wallpaper"); }
+                }
+                if App.has-wallpaper: SettingItem {
+                    title: T.t("Убрать фон");
+                    desc: T.t("Картинка или GIF за интерфейсом");
+                    clicked => { App.setting("wallpaper-clear"); }
+                }
+                SettingItem {
+                    title: T.t("Новый дизайн поиска");
+                    desc: T.t("Более насыщенная и крупная страница поиска");
+                    toggle: true;
+                    on: App.search-modern;
+                    clicked => { App.setting("search-modern"); }
+                }
+                SettingItem {
+                    title: T.t("Клипы к трекам");
+                    desc: T.t("Кнопка клипа у песен, у которых есть видео в Яндекс Музыке");
+                    toggle: true;
+                    on: App.show-clips;
+                    clicked => { App.setting("show-clips"); }
+                }
             }
             VerticalLayout {
                 spacing: 8px;

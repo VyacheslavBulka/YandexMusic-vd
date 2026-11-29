@@ -186,6 +186,35 @@ pub fn dir() -> PathBuf {
     .clone()
 }
 
+/// Долговечный файл настроек VD вне AppData приложения: переживает удаление exe.
+/// `%USERPROFILE%\Documents\YandexMusic VD\prefs.json`
+pub fn durable_prefs_path() -> PathBuf {
+    crate::sys::documents_dir().join("YandexMusic VD").join("prefs.json")
+}
+
+/// Поля VD, которые дублируем в Documents (без токенов).
+#[derive(Serialize, Deserialize, Clone, Default)]
+struct DurablePrefs {
+    color_accent: String,
+    radius_mode: String,
+    show_clips: bool,
+    search_modern: bool,
+    nav_show_search: bool,
+    nav_show_wave: bool,
+    nav_show_trends: bool,
+    nav_show_concerts: bool,
+    nav_show_nonmusic: bool,
+    nav_show_collection: bool,
+    notes_seen: String,
+    donate_hidden: String,
+    theme: String,
+    mode: String,
+    wallpaper: String,
+    download_dir: String,
+    download_flac: bool,
+    show_explicit: bool,
+}
+
 /// Скачанные шрифты и значки. На Windows лежат рядом с настройками, на Linux — в ~/.cache.
 pub fn cache_dir() -> PathBuf {
     #[cfg(windows)]
@@ -202,16 +231,21 @@ impl Config {
 
     pub fn load() -> Self {
         let path = dir().join("config.json");
-        let mut c = match std::fs::read_to_string(&path) {
-            Ok(s) => Self::parse(&s).unwrap_or_else(|| {
+        let from_disk = std::fs::read_to_string(&path).ok();
+        let mut c = match &from_disk {
+            Some(s) => Self::parse(s).unwrap_or_else(|| {
                 // Испорченный файл не затираем молча: копия остаётся рядом.
                 let _ = std::fs::copy(&path, dir().join("config.json.bad"));
-                let (c, bad) = Self::parse_by_field(&s);
+                let (c, bad) = Self::parse_by_field(s);
                 log(format!("config.json не читается целиком, сброшены: {}; копия в config.json.bad", bad.join(", ")));
                 c
             }),
-            Err(_) => Config::default(),
+            None => Config::default(),
         };
+        // Свежая установка (нет AppData) — восстановить VD-настройки из Documents.
+        if from_disk.is_none() {
+            c.merge_durable();
+        }
         c.token = c.token_sealed.as_deref().and_then(crate::secret::open);
         c.refresh_token = c.refresh_sealed.as_deref().and_then(crate::secret::open);
         if c.token.is_none() && c.token_sealed.is_some() {
@@ -270,6 +304,76 @@ impl Config {
             if write_private(&tmp, s.as_bytes()).is_ok() {
                 let _ = std::fs::rename(&tmp, &path);
             }
+        }
+        self.save_durable();
+    }
+
+    fn merge_durable(&mut self) {
+        let Ok(s) = std::fs::read_to_string(durable_prefs_path()) else { return };
+        let Ok(p) = serde_json::from_str::<DurablePrefs>(&s) else { return };
+        if !p.color_accent.is_empty() {
+            self.color_accent = p.color_accent;
+        }
+        if !p.radius_mode.is_empty() {
+            self.radius_mode = p.radius_mode;
+        }
+        self.show_clips = p.show_clips;
+        self.search_modern = p.search_modern;
+        self.nav_show_search = p.nav_show_search;
+        self.nav_show_wave = p.nav_show_wave;
+        self.nav_show_trends = p.nav_show_trends;
+        self.nav_show_concerts = p.nav_show_concerts;
+        self.nav_show_nonmusic = p.nav_show_nonmusic;
+        self.nav_show_collection = p.nav_show_collection;
+        if !p.notes_seen.is_empty() {
+            self.notes_seen = p.notes_seen;
+        }
+        if !p.donate_hidden.is_empty() {
+            self.donate_hidden = p.donate_hidden;
+        }
+        if !p.theme.is_empty() {
+            self.theme = p.theme;
+        }
+        if !p.mode.is_empty() {
+            self.mode = p.mode;
+        }
+        if !p.wallpaper.is_empty() {
+            self.wallpaper = p.wallpaper;
+        }
+        if !p.download_dir.is_empty() {
+            self.download_dir = p.download_dir;
+        }
+        self.download_flac = p.download_flac;
+        self.show_explicit = p.show_explicit;
+    }
+
+    fn save_durable(&self) {
+        let prefs = DurablePrefs {
+            color_accent: self.color_accent.clone(),
+            radius_mode: self.radius_mode.clone(),
+            show_clips: self.show_clips,
+            search_modern: self.search_modern,
+            nav_show_search: self.nav_show_search,
+            nav_show_wave: self.nav_show_wave,
+            nav_show_trends: self.nav_show_trends,
+            nav_show_concerts: self.nav_show_concerts,
+            nav_show_nonmusic: self.nav_show_nonmusic,
+            nav_show_collection: self.nav_show_collection,
+            notes_seen: self.notes_seen.clone(),
+            donate_hidden: self.donate_hidden.clone(),
+            theme: self.theme.clone(),
+            mode: self.mode.clone(),
+            wallpaper: self.wallpaper.clone(),
+            download_dir: self.download_dir.clone(),
+            download_flac: self.download_flac,
+            show_explicit: self.show_explicit,
+        };
+        let path = durable_prefs_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(s) = serde_json::to_string_pretty(&prefs) {
+            let _ = write_private(&path, s.as_bytes());
         }
     }
 
