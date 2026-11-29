@@ -6,13 +6,13 @@
 
 **Интерфейс официального приложения Яндекс Музыки на Rust: один файл и в 13 раз меньше памяти.**
 
-[![Релиз](https://img.shields.io/github/v/release/VyacheslavBulka/yamusic-rs?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=ffd60a&labelColor=1c1c1f)](https://github.com/VyacheslavBulka/yamusic-rs/releases/latest)
+[![Релиз](https://img.shields.io/github/v/release/VyacheslavBulka/YandexMusic-vd?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=ffd60a&labelColor=1c1c1f)](https://github.com/VyacheslavBulka/YandexMusic-vd/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2b2b30?labelColor=1c1c1f)
 ![ветка debug](https://img.shields.io/badge/debug-%D1%80%D0%B0%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B0-2b2b30?labelColor=1c1c1f)
 ![ветка release](https://img.shields.io/badge/release-%D1%81%D1%82%D0%B0%D0%B1%D0%B8%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F-37c84f?labelColor=1c1c1f)
 [![GPL-3.0](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-2b2b30?labelColor=1c1c1f)](LICENSE)
 
-[Скачать](https://github.com/VyacheslavBulka/yamusic-rs/releases/latest) ·
+[Скачать](https://github.com/VyacheslavBulka/YandexMusic-vd/releases/latest) ·
 [Возможности](#возможности) ·
 [Ветки](#ветки-репозитория) ·
 [Замеры](#замеры) ·
@@ -116,7 +116,7 @@
 
 ### Windows
 
-1. Скачайте `yamusic-rs.exe` со страницы [последнего релиза](https://github.com/VyacheslavBulka/yamusic-rs/releases/latest).
+1. Скачайте `yamusic-rs.exe` со страницы [последнего релиза](https://github.com/VyacheslavBulka/YandexMusic-vd/releases/latest).
 2. Положите файл в любую папку, например в `Документы` или `C:\Programs`, и запустите.
    Установщика нет, приложение целиком помещается в один exe.
 3. Приложение покажет код. Откройте [ya.ru/device](https://ya.ru/device) на компьютере или телефоне
@@ -168,7 +168,7 @@ AppImage монтирует себя через FUSE. Если пишет `Canno
 
 ### Android (бета)
 
-1. Скачайте `yamusic-rs-arm64-v8a.apk` со страницы [последнего релиза](https://github.com/VyacheslavBulka/yamusic-rs/releases/latest)
+1. Скачайте `yamusic-rs-arm64-v8a.apk` со страницы [последнего релиза](https://github.com/VyacheslavBulka/YandexMusic-vd/releases/latest)
    прямо на телефон.
 2. Откройте файл. Android попросит разрешить установку из этого источника (браузера или
    файлового менеджера): разрешите и установите.
@@ -187,10 +187,10 @@ APK весит около 11 МБ. Играет в фоне, управляет�
 | Система | Состояние |
 | --- | --- |
 | **Windows 11** x64 | Основная платформа, проверяется каждая версия. |
-| **Windows 10** x64 | Должна работать: приложение использует те же API. Углы окна будут прямыми, потому что скругление есть только в Windows 11. Регулярно не проверяется, о проблемах пишите в [issues](https://github.com/VyacheslavBulka/yamusic-rs/issues). |
+| **Windows 10** x64 | Должна работать: приложение использует те же API. Углы окна будут прямыми, потому что скругление есть только в Windows 11. Регулярно не проверяется, о проблемах пишите в [issues](https://github.com/VyacheslavBulka/YandexMusic-vd/issues). |
 | Windows на ARM | Должна запускаться через эмуляцию x64. Не проверялась. |
 | Windows 7 и 8.1 | Не поддерживаются: текущий Rust под них не собирает. |
-| **Linux** x86_64 | Бета. Нужна glibc 2.35 или новее: Ubuntu 22.04+, Debian 12+, Mint 21+, Fedora, openSUSE, Arch и другие. Проверено на Ubuntu 22.04, Debian 13, Fedora 45 и Arch, в Wayland и X11. Звук через PipeWire, PulseAudio или ALSA. Медиаклавиши и плеер в панели GNOME и KDE работают через MPRIS. Трея пока нет, поэтому закрытие окна закрывает приложение. О проблемах пишите в [issues](https://github.com/VyacheslavBulka/yamusic-rs/issues). |
+| **Linux** x86_64 | Бета. Нужна glibc 2.35 или новее: Ubuntu 22.04+, Debian 12+, Mint 21+, Fedora, openSUSE, Arch и другие. Проверено на Ubuntu 22.04, Debian 13, Fedora 45 и Arch, в Wayland и X11. Звук через PipeWire, PulseAudio или ALSA. Медиаклавиши и плеер в панели GNOME и KDE работают через MPRIS. Трея пока нет, поэтому закрытие окна закрывает приложение. О проблемах пишите в [issues](https://github.com/VyacheslavBulka/YandexMusic-vd/issues). |
 | **Linux** ARM64 | Бета, те же условия, что для x86_64. Проверено на ALT Linux (Asahi) на MacBook Pro M1. |
 | **Android** 8+ arm64 | Бета. Проверено на эмуляторе с Android 15. Шрифты и иконки берутся из установленной Яндекс Музыки, без неё скачиваются с music.yandex.ru. |
 | macOS | Не поддерживается. Есть сторонний порт: [rnikitin/yamusic-rs](https://github.com/rnikitin/yamusic-rs), сборка для Apple Silicon и Intel лежит в его [релизах](https://github.com/rnikitin/yamusic-rs/releases). |
@@ -330,7 +330,7 @@ RS бесплатный и без рекламы. Если он вам приг�
 
 ### Сообщить об ошибке
 
-Откройте [issue](https://github.com/VyacheslavBulka/yamusic-rs/issues/new/choose) и напишите:
+Откройте [issue](https://github.com/VyacheslavBulka/YandexMusic-vd/issues/new/choose) и напишите:
 
 - версию RS из «Настройки → О приложении» и версию системы (на Linux ещё дистрибутив и окружение: GNOME, KDE…);
 - что вы делали, что ожидали увидеть и что получилось;
@@ -352,12 +352,12 @@ RS бесплатный и без рекламы. Если он вам приг�
 - обновлялка ставит файл, который не совпадает с релизом;
 - другая программа или другой пользователь компьютера может прочитать токен.
 
-Напишите через [Security → Report a vulnerability](https://github.com/VyacheslavBulka/yamusic-rs/security/advisories/new).
+Напишите через [Security → Report a vulnerability](https://github.com/VyacheslavBulka/YandexMusic-vd/security/advisories/new).
 Сообщение увидят только владельцы репозитория. Подробнее в [SECURITY.md](SECURITY.md).
 
 Если после обновления приложение перестало запускаться, это тоже срочно, но писать можно
 в обычный issue, в заголовке укажите версию. Пока ждёте исправления, предыдущую версию можно
-скачать со страницы [релизов](https://github.com/VyacheslavBulka/yamusic-rs/releases).
+скачать со страницы [релизов](https://github.com/VyacheslavBulka/YandexMusic-vd/releases).
 
 ### Прислать код
 
@@ -376,7 +376,7 @@ RS бесплатный и без рекламы. Если он вам приг�
 Нужен Rust 1.95 или новее (`rustup update stable`). Дальше на любой системе одинаково:
 
 ```bash
-git clone https://github.com/VyacheslavBulka/yamusic-rs
+git clone https://github.com/VyacheslavBulka/YandexMusic-vd
 cd yamusic-rs
 cargo build --release
 ```
@@ -503,7 +503,7 @@ of Electron it is a single 26 MB executable that renders its window on the CPU w
 Running the same scenario, the official app uses about 850 MB of RAM across 7 processes, and RS
 uses about 65 MB in one process.
 
-- **Windows:** download `yamusic-rs.exe` from the [latest release](https://github.com/VyacheslavBulka/yamusic-rs/releases/latest)
+- **Windows:** download `yamusic-rs.exe` from the [latest release](https://github.com/VyacheslavBulka/YandexMusic-vd/releases/latest)
   and run it; there is no installer. Sign in with the code shown at [ya.ru/device](https://ya.ru/device).
   The app updates itself from GitHub releases.
 - **Linux (beta):** the release has a `.deb` (Debian, Ubuntu, Mint), an `.rpm` (Fedora, openSUSE)
@@ -523,10 +523,10 @@ uses about 65 MB in one process.
   `api.github.com` (update checks) and the local Discord client (optional status). There is no telemetry.
 - **Build:** Rust 1.95+, then `cargo build --release`. On Windows you need MSVC Build Tools with the
   Windows SDK, on Linux a C toolchain and the `-dev` packages listed in the Russian section above.
-- **Bugs:** open an [issue](https://github.com/VyacheslavBulka/yamusic-rs/issues/new/choose) with the app
+- **Bugs:** open an [issue](https://github.com/VyacheslavBulka/YandexMusic-vd/issues/new/choose) with the app
   version, your OS version (on Linux also the distro and desktop) and the last lines of
   `%APPDATA%\yamusic-rs\log.txt` (`~/.config/yamusic-rs/log.txt` on Linux). Security
-  problems go to [Report a vulnerability](https://github.com/VyacheslavBulka/yamusic-rs/security/advisories/new),
+  problems go to [Report a vulnerability](https://github.com/VyacheslavBulka/YandexMusic-vd/security/advisories/new),
   not to public issues.
 - **Support:** if the app is useful to you, you can [send a tip via CloudTips](https://pay.cloudtips.ru/p/befb620d).
 
