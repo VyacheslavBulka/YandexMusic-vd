@@ -635,3 +635,47 @@ export component ScrollBar inherits Rectangle {
         }
     }
 }
+
+/// Взрыв сердечек при лайке. `fire()` — с нуля при каждом лайке (через Timer).
+export component HeartBurst inherits Rectangle {
+    width: 0px;
+    height: 0px;
+    // Не клипать родителями: сердца разлетаются за пределы кнопки.
+    clip: false;
+    property <float> phase: 0;
+    property <int> gen: 0;
+    animate phase { duration: App.motion ? 720ms : 0ms; easing: ease-out; }
+    public function fire() {
+        // Новый gen + сброс phase → анимация всегда стартует заново.
+        root.gen += 1;
+        root.phase = 0;
+        kick.running = false;
+        kick.running = true;
+    }
+    kick := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            root.phase = 1;
+            self.running = false;
+        }
+    }
+    if phase > 0 && phase < 1: Rectangle {
+        width: 0px;
+        height: 0px;
+        for i in 10: Rectangle {
+            property <angle> ang: i * 36deg + root.gen * 7deg;
+            property <length> dist: 16px + root.phase * (32px + mod(i, 3) * 12px);
+            x: cos(ang) * dist - 9px;
+            y: sin(ang) * dist - root.phase * 16px - 9px;
+            width: 18px;
+            height: 18px;
+            opacity: (1 - root.phase) * 0.95;
+            Icon {
+                source: Icons.liked;
+                size: 12px + mod(i, 3) * 3px;
+                colorize: #ff5a7a;
+            }
+        }
+    }
+}

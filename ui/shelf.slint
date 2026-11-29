@@ -1,7 +1,7 @@
 // Карточки и горизонтальные полки с прокруткой стрелками.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, Cover, Pic, ExplicitMark, CircleButton } from "widgets.slint";
+import { Icons, Icon, Cover, Pic, ExplicitMark, CircleButton, HeartBurst } from "widgets.slint";
 import { App, CardItem, PlaylistCardAction, PlaylistCardState } from "state.slint";
 import { BlockHeader } from "rows.slint";
 
@@ -9,10 +9,11 @@ export component PlaylistCardActions inherits Rectangle {
     in property <string> target;
     in property <string> title;
     property <PlaylistCardState> state: App.playlist-card-state(target, App.playlist-card-revision);
+    property <bool> album: target.starts-with("album:");
     border-radius: Theme.radius-size-l;
     background: #00000059;
 
-    // Крупный play — главный жест: включить плейлист без входа в него.
+    // Крупный play — главный жест: включить плейлист/альбом без входа.
     Rectangle {
         x: 12px;
         y: parent.height - 60px;
@@ -27,7 +28,7 @@ export component PlaylistCardActions inherits Rectangle {
             clicked => { App.playlist-card-action(PlaylistCardAction.play, root.target, root.title, 0px, 0px); }
         }
     }
-    CircleButton {
+    if !album: CircleButton {
         x: parent.width - self.width - 12px;
         y: 12px;
         diameter: 36px;
@@ -35,7 +36,7 @@ export component PlaylistCardActions inherits Rectangle {
         icon: root.state.pinned ? Icons.pin-filled-small : Icons.pin-small;
         clicked => { App.playlist-card-action(PlaylistCardAction.pin, root.target, root.title, 0px, 0px); }
     }
-    CircleButton {
+    if !album: CircleButton {
         x: 12px;
         y: parent.height - self.height - 68px;
         diameter: 36px;
@@ -43,15 +44,23 @@ export component PlaylistCardActions inherits Rectangle {
         icon: Icons.trailer-small;
         clicked => { App.playlist-card-action(PlaylistCardAction.trailer, root.target, root.title, 0px, 0px); }
     }
-    if root.state.can-like: CircleButton {
-        x: parent.width - self.width - 12px;
-        y: parent.height - self.height - 12px;
-        diameter: 36px;
-        icon-size: 20px;
-        icon: root.state.liked ? Icons.liked-small : Icons.like-small;
-        clicked => { App.playlist-card-action(PlaylistCardAction.like, root.target, root.title, 0px, 0px); }
+    if !album && root.state.can-like: like-wrap := Rectangle {
+        x: parent.width - 36px - 12px;
+        y: parent.height - 36px - 12px;
+        width: 36px;
+        height: 36px;
+        CircleButton {
+            diameter: 36px;
+            icon-size: 20px;
+            icon: root.state.liked ? Icons.liked-small : Icons.like-small;
+            clicked => {
+                if !root.state.liked { burst.fire(); }
+                App.playlist-card-action(PlaylistCardAction.like, root.target, root.title, 0px, 0px);
+            }
+        }
+        burst := HeartBurst { x: 18px; y: 18px; }
     }
-    CircleButton {
+    if !album: CircleButton {
         x: parent.width - self.width - (root.state.can-like ? 56px : 12px);
         y: parent.height - self.height - 12px;
         diameter: 36px;
@@ -117,6 +126,7 @@ export component CardTile inherits Rectangle {
         round: item.round;
         radius: Theme.radius-size-l;
         source: item.cover;
+        // Без playlist-target (артист и т.п.) — play открывает карточку.
         if ta.has-hover && item.playlist-target == "": Rectangle {
             opacity: root.lift;
             background: #00000080;
@@ -194,6 +204,7 @@ export component CardTile inherits Rectangle {
     }
     ta := TouchArea {
         mouse-cursor: MouseCursor.pointer;
+        // Открытие только по клику мимо кнопок play/like (дочерние TouchArea перехватывают).
         clicked => { root.clicked(); }
         if root.lift > 0 && !root.mix && root.item.playlist-target != "": PlaylistCardActions {
             y: 0px;

@@ -1,7 +1,7 @@
 // Нижний плеер.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, BarButton, Cover, ArtistLinks, ExplicitMark } from "widgets.slint";
+import { Icons, Icon, BarButton, Cover, ArtistLinks, ExplicitMark, HeartBurst } from "widgets.slint";
 import { App, T } from "state.slint";
 import { VolumePopup } from "popups.slint";
 
@@ -53,8 +53,6 @@ export component PlayerBar inherits Rectangle {
         }
     }
     property <float> shown: drag-progress >= 0 ? drag-progress : smooth-progress;
-    property <float> like-burst: 0;
-    animate like-burst { duration: App.motion ? 720ms : 0ms; easing: ease-out; }
     property <brush> ink: #ffffff80;
     property <brush> ink-off: #ffffff14;
     property <bool> on: App.has-track;
@@ -244,30 +242,13 @@ export component PlayerBar inherits Rectangle {
                 tip: T.t("Нравится");
                 enabled: on;
                 clicked => {
-                    if !App.liked {
-                        root.like-burst = 0;
-                        root.like-burst = 1;
-                    }
+                    if !App.liked { like-burst.fire(); }
                     App.like();
                 }
             }
-            // Взрыв сердечек при лайке.
-            if like-burst > 0 && like-burst < 1: Rectangle {
-                x: 0; y: 0; width: 0; height: 0;
-                for i in 10: Rectangle {
-                    property <angle> ang: i * 36deg;
-                    property <length> dist: 16px + like-burst * (32px + mod(i, 3) * 12px);
-                    x: like-btn.x + 14px + cos(ang) * dist;
-                    y: like-btn.y + 14px + sin(ang) * dist - like-burst * 16px;
-                    width: 18px;
-                    height: 18px;
-                    opacity: (1 - like-burst) * 0.95;
-                    Icon {
-                        source: Icons.liked;
-                        size: 12px + mod(i, 3) * 3px;
-                        colorize: #ff5a7a;
-                    }
-                }
+            like-burst := HeartBurst {
+                x: like-btn.x + 22px;
+                y: like-btn.y + 22px;
             }
 
             // По высоте кнопок справа (y 24, 32 px), чтобы надпись стояла на их середине.
@@ -422,7 +403,15 @@ export component MiniPlayer inherits Rectangle {
             }
         }
 
-        BarButton { x: parent.width - 180px; y: 26px; width: 36px; height: 36px; icon: App.liked ? Icons.liked : Icons.like; tip: T.t("Нравится"); icon-size: 20px; enabled: on; clicked => { App.like(); } }
+        BarButton {
+            x: parent.width - 180px; y: 26px; width: 36px; height: 36px;
+            icon: App.liked ? Icons.liked : Icons.like; tip: T.t("Нравится"); icon-size: 20px; enabled: on;
+            clicked => {
+                if !App.liked { mini-like-burst.fire(); }
+                App.like();
+            }
+        }
+        mini-like-burst := HeartBurst { x: parent.width - 162px; y: 44px; }
         TransportButton { x: parent.width - 136px; y: 28px; icon: Icons.prev-small; icon-size: 20px; enabled: on && App.can-prev; clicked => { App.prev(); } }
         BarPlayButton { x: parent.width - 96px; y: 24px; enabled: on; }
         TransportButton { x: parent.width - 48px; y: 28px; icon: Icons.next-small; icon-size: 20px; enabled: on; clicked => { App.next(); } }

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Приложение Discord, под которым все пользователи показывают статус «Слушает».
 /// Его имя видно в профиле («Слушает …»), картинка `logo` — значок в углу обложки.
-pub const APP_ID: &str = "1570815647133474856";
+pub const APP_ID: &str = "1576703712158814478";
 /// Ссылка второй кнопки статуса.
 const PROJECT_URL: &str = env!("CARGO_PKG_REPOSITORY");
 /// Discord принимает не больше 5 обновлений статуса за 20 секунд.
@@ -190,6 +190,9 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
         None => format!("https://music.yandex.ru/track/{}", t.id),
     };
     let mut a = json!({
+        // Имя активности (в профиле «Слушает …»); портал Discord всё равно может
+        // подставить название приложения по APP_ID — тогда переименовать там.
+        "name": env!("APP_NAME"),
         // 2 — «Слушает», 0 — «Играет»: так показываем, если клиент не принял «Слушает».
         "type": kind,
         "details": fit(&t.title, TEXT_MAX, "Без названия"),

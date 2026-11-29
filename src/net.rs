@@ -267,6 +267,17 @@ impl Net {
     /// Обновляем «Мне нравится» и коллекцию в том порядке, в каком сервер подтвердил лайки.
     pub fn like_saved(&self, track: &Track, liked: bool) {
         self.update_likes(track, liked, true);
+        if liked {
+            // Лайк снимает дизлайк: правим кэш списка, чтобы UI не держал трек.
+            let mut store = self.store.lock().unwrap();
+            if let Some(Data::List(list)) = store.get_mut("dislikes").and_then(Slot::edit) {
+                list.tracks.retain(|t| t.id != track.id);
+            } else {
+                store.remove("dislikes");
+            }
+            drop(store);
+            (self.notify)();
+        }
     }
 
     /// Выкинуть ключ из кэша: при следующем открытии загрузится заново.

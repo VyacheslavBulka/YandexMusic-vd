@@ -701,6 +701,8 @@ export global App {
     callback open-search-tracks();
     callback open-suggest(int);
     callback open-card(string, int);
+    /// Как open-card, но для треков сразу играет; для альбомов/плейлистов — play_target.
+    callback play-card(string, int);
     in property <int> playlist-card-revision;
     pure callback playlist-card-state(string, int) -> PlaylistCardState;
     callback playlist-card-action(PlaylistCardAction, string, string, length, length);

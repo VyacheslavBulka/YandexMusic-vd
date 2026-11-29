@@ -205,7 +205,25 @@ export component SearchPage inherits Rectangle {
                             }
                             hist-ta := TouchArea {
                                 mouse-cursor: MouseCursor.pointer;
-                                clicked => { App.open-card("search-history", i); }
+                                // Клик по строке сразу включает трек (не открывает альбом).
+                                clicked => { App.play-card("search-history", i); }
+                            }
+                            // Белый play поверх строки — всегда виден, поверх TouchArea.
+                            Rectangle {
+                                x: 22px;
+                                y: 22px;
+                                width: 36px;
+                                height: 36px;
+                                border-radius: 18px;
+                                background: hist-play.has-hover
+                                    ? Theme.controls-color-primary-default-hovered
+                                    : Theme.controls-color-primary-default-enabled;
+                                animate background { duration: App.motion ? 120ms : 0ms; }
+                                Icon { source: Icons.play-filled; size: 36px; colorize: #000000; }
+                                hist-play := TouchArea {
+                                    mouse-cursor: MouseCursor.pointer;
+                                    clicked => { App.play-card("search-history", i); }
+                                }
                             }
                         }
                     }

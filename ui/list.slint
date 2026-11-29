@@ -1,7 +1,7 @@
 // Альбом, плейлист и «Мне нравится»: шапка, список треков, редактирование плейлиста.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, Cover, Shimmer, NavArrows, Field, ArtistLinks, ScrollBar } from "widgets.slint";
+import { Icons, Icon, Cover, Shimmer, NavArrows, Field, ArtistLinks, ScrollBar, HeartBurst } from "widgets.slint";
 import { T, App, TrackItem } from "state.slint";
 import { TrackRow, AlbumTrackRow, Tab } from "rows.slint";
 
@@ -355,7 +355,9 @@ component ListContent inherits TouchArea {
                 icon: App.list-current >= 0 && App.playing ? Icons.pause : Icons.play-small;
                 text: App.list-current >= 0 && App.playing ? T.t("Пауза") : T.t("Слушать");
                 clicked => {
-                    if App.list-current >= 0 {
+                    if App.list-current >= 0 && App.playing {
+                        App.play-pause();
+                    } else if App.list-current >= 0 {
                         App.play-pause();
                     } else {
                         App.play-list(0);
@@ -363,8 +365,19 @@ component ListContent inherits TouchArea {
                 }
             }
             if playlist: HeaderButton { icon: Icons.trailer-small; text: T.t("Трейлер"); clicked => { App.list-trailer(); } }
-            if album: HeaderButton { icon: App.list-liked ? Icons.liked-small : Icons.like-small; text: App.list-likes; clicked => { App.list-like(); } }
-            if playlist: HeaderButton { icon: App.list-liked ? Icons.liked-small : Icons.like-small; text: App.list-likes; clicked => { App.list-like(); } }
+            if album || playlist: like-hdr := Rectangle {
+                width: like-btn.width;
+                height: 40px;
+                like-btn := HeaderButton {
+                    icon: App.list-liked ? Icons.liked-small : Icons.like-small;
+                    text: App.list-likes;
+                    clicked => {
+                        if !App.list-liked { list-like-burst.fire(); }
+                        App.list-like();
+                    }
+                }
+                list-like-burst := HeartBurst { x: like-btn.width / 2; y: 20px; }
+            }
             HeaderButton { icon: App.pinned ? Icons.pin-filled-small : Icons.pin-small; clicked => { App.list-pin(); } }
             if !artist: HeaderButton {
                 icon: Icons.more-small;
