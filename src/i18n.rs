@@ -133,7 +133,6 @@ fn own(lang: &str, s: &str) -> Option<&'static str> {
         "Акцент: коралл" => &["Accent: coral", "Accent: marjon", "Акцент: коралл"],
         "Акцент: мята" => &["Accent: mint", "Accent: yalpiz", "Акцент: жалбыз"],
         "Скругление: обычные" => &["Corners: normal", "Yumaloqlik: odatiy", "Дөңгелектеу: қалыпты"],
-        "Скачанное" => &["Downloaded", "Yuklab olinganlar", "Жүктелгендер"],
         "Оригинал SpolzerMod" => &["SpolzerMod original", "SpolzerMod asl", "SpolzerMod түпнұсқа"],
         "Взято из репозитория SpolzerMod/yamusic-rs; изменил vyachdev." => &[
             "Based on SpolzerMod/yamusic-rs; modified by vyachdev.",
