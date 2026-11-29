@@ -1,0 +1,44 @@
+# Сборка
+/target/
+**/*.rs.bk
+
+# Локальные бинарники и отладка рядом с исходниками
+/YaMusic.exe
+/YaMusic.pdb
+/YaMusic.d
+/*.exe
+/*.pdb
+
+# Секреты и локальные данные
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+token*
+config.json
+config.json.tmp
+config.json.bad
+
+# Кэш и временные файлы
+.img-cache-session/
+img-cache-session/
+*.log
+log.txt
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.cursor/
+
+# Android локальные артефакты
+android/.gradle/
+android/local.properties
+android/**/build/
+android/**/.cxx/
