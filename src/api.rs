@@ -1000,10 +1000,8 @@ pub fn parse_card(it: &Value) -> Option<Card> {
                 covers: t.cover.iter().cloned().collect(),
                 round: false,
                 explicit: t.explicit,
-                target: match &t.album_id {
-                    Some(a) => format!("album:{a}"),
-                    None => format!("track:{}", t.id),
-                },
+                // Сразу трек: клик в истории поиска включает его, а не открывает альбом.
+                target: format!("track:{}", t.id),
             }
         }
         "mix_card_item" => Card {

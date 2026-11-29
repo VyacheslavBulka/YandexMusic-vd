@@ -1,7 +1,7 @@
 // «Моя волна»: колесо вайбов, кнопка запуска и фоновое пятно в цветах трека.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, HoverIcon, BarButton, Cover, ScrollBar } from "widgets.slint";
+import { Icons, Icon, HoverIcon, BarButton, Cover, ScrollBar, HeartBurst } from "widgets.slint";
 import { T, App, WheelEntry, WaveOption } from "state.slint";
 import { VolumePopup } from "popups.slint";
 
@@ -803,7 +803,19 @@ export component WavePage inherits Rectangle {
                 }
             }
         }
-        GlassButton { y: 8px; icon: App.liked ? Icons.liked : Icons.like; clicked => { App.like(); } }
+        like-slot := Rectangle {
+            y: 8px;
+            width: 44px;
+            height: 44px;
+            GlassButton {
+                icon: App.liked ? Icons.liked : Icons.like;
+                clicked => {
+                    if !App.liked { wave-like-burst.fire(); }
+                    App.like();
+                }
+            }
+            wave-like-burst := HeartBurst { x: 22px; y: 22px; }
+        }
         more := GlassButton {
             y: 8px;
             icon: Icons.more;

@@ -1,7 +1,7 @@
 // Полноэкранный плеер: обложка, очередь и синхронный текст песни.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, Cover, ArtistLinks, ExplicitMark } from "widgets.slint";
+import { Icons, Icon, Cover, ArtistLinks, ExplicitMark, HeartBurst } from "widgets.slint";
 import { T, App, TrackItem } from "state.slint";
 
 component RoundButton inherits Rectangle {
@@ -255,7 +255,15 @@ component Poster inherits Rectangle {
                 ink: #ffffff;
                 clicked => { App.open-track-clip(); }
             }
-            RoundButton { x: 320px; y: 320px; icon: App.liked ? Icons.liked-m : Icons.like-m; clicked => { App.like(); } }
+            RoundButton {
+                x: 320px; y: 320px;
+                icon: App.liked ? Icons.liked-m : Icons.like-m;
+                clicked => {
+                    if !App.liked { fs-like-burst.fire(); }
+                    App.like();
+                }
+            }
+            fs-like-burst := HeartBurst { x: 352px; y: 352px; }
         }
         }
     }

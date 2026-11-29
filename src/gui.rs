@@ -1351,14 +1351,17 @@ impl Ctx {
         let cur = (|| {
             let data = self.list()?;
             let Data::List(l) = &*data else { return None };
-            // Трек из другого списка подсвечивается на странице своего альбома, как у оригинала (#188).
-            let same_list = matches!(&s.source, Source::List { id, .. } if *id == Self::list_id(l));
-            if !same_list && l.kind != ListKind::Album {
-                return None;
-            }
             let tid = &s.track.as_ref()?.id;
             let st = self.st.borrow();
-            st.view.iter().position(|&i| l.tracks[i].id == *tid)
+            let pos = st.view.iter().position(|&i| l.tracks.get(i).is_some_and(|t| t.id == *tid))?;
+            // Альбом: подсветка с любого источника. Остальное — только свой список,
+            // иначе «Слушать» станет «Пауза» на чужой странице с тем же треком.
+            let same_list = matches!(&s.source, Source::List { id, .. } if *id == Self::list_id(l));
+            if same_list || l.kind == ListKind::Album || l.kind == ListKind::Playlist || l.kind == ListKind::Artist {
+                Some(pos)
+            } else {
+                None
+            }
         })();
         app.set_list_current(cur.map(|i| i as i32).unwrap_or(-1));
     }
@@ -1788,11 +1791,14 @@ fn reveal(ui: &AppWindow) {
 }
 
 const CHANGELOG: &[&str] = &[
-    "Плавный прогресс трека без тряски",
-    "Play на плейлисте по наведению — без входа в плейлист",
-    "Анимация взрыва сердечек при лайке",
-    "В Discord и на устройствах — «Яндекс Музыка VD»",
-    "В свойствах exe: автор и издатель vyachdev",
+    "Вернули логотип в сайдбаре (вшит в сборку)",
+    "Discord Rich Presence: имя «Яндекс Музыка VD»",
+    "Взрыв сердечек при каждом лайке — волна, строки, плейлисты",
+    "История поиска: клик сразу включает трек",
+    "Лайк убирает трек из «Мои дизлайки»",
+    "Быстрее старт трека: локальные файлы и префетч следующего",
+    "Play на альбоме запускает, а не открывает",
+    "Кнопка «Слушать» → «Пауза», когда играет этот контент",
 ];
 
 /// Режим работы: анимации в интерфейсе и размер кэша глифов Skia.
@@ -2009,19 +2015,37 @@ fn load_id_icons(ui: &AppWindow) {
 }
 
 fn brand_logo() -> Image {
+    // Вшитый PNG: логотип есть даже без спрайта и без `icons/` рядом с exe.
+    // Чёрный фон делаем прозрачным — иначе звезда теряется на тёмном навбаре.
+    const PNG: &[u8] = include_bytes!("../icons/brand-128.png");
+    if let Ok(img) = image::load_from_memory(PNG) {
+        let mut img = img.to_rgba8();
+        for px in img.pixels_mut() {
+            if px[0] < 40 && px[1] < 40 && px[2] < 40 {
+                px[3] = 0;
+            }
+        }
+        let buf = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(img.as_raw(), img.width(), img.height());
+        return Image::from_rgba8(buf);
+    }
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons").join("brand.png");
     Image::load_from_path(&path).unwrap_or_default()
+}
+
+fn set_brand_icons(ui: &AppWindow) {
+    let icons = ui.global::<Icons>();
+    let brand = brand_logo();
+    icons.set_logo(brand.clone());
+    icons.set_logo_dark(brand.clone());
+    icons.set_logo_mark(brand.clone());
+    icons.set_logo_mark_dark(brand);
 }
 
 fn set_icons(ui: &AppWindow, sprite: &Sprite) {
     let icons = ui.global::<Icons>();
     let none = HashMap::new();
     let get = |id: &str| sprite.image(id, &none);
-    let brand = brand_logo();
-    icons.set_logo(brand.clone());
-    icons.set_logo_dark(brand.clone());
-    icons.set_logo_mark(brand.clone());
-    icons.set_logo_mark_dark(brand);
+    set_brand_icons(ui);
     icons.set_nav_search(get("navigationSearch_xs"));
     icons.set_nav_wave(get("navigationMyVibe_xs"));
     icons.set_nav_trends(get("navigationForYouAndTrends_xs"));
@@ -2164,7 +2188,10 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     apply_mode(&ui, lite);
     match &assets {
         Some(sprite) => set_icons(&ui, sprite),
-        None => retry_assets(&ui),
+        None => {
+            set_brand_icons(&ui);
+            retry_assets(&ui);
+        }
     }
     load_id_icons(&ui);
     crate::update::ENABLED.store(cfg.check_updates, Ordering::Relaxed);
@@ -3341,6 +3368,7 @@ impl Ctx {
     fn open_target(self: &Rc<Self>, target: &str, title: &str) {
         let (kind, arg) = target.split_once(':').unwrap_or((target, ""));
         match kind {
+            "track" => self.play_track_id(arg, title),
             "album" | "playlist" | "new-episodes" => self.navigate(Page::List, Some(target.to_string()), true),
             "shelf" | "nm-category" => {
                 self.st.borrow_mut().grid_titles.entry(target.to_string()).or_insert_with(|| title.to_string());
@@ -3355,6 +3383,25 @@ impl Ctx {
             "landing" => self.navigate(Page::Landing, Some(arg.to_string()), true),
             _ => {}
         }
+    }
+
+    /// Один трек по id (история поиска и т.п.) — сразу в очередь, без перехода в альбом.
+    fn play_track_id(self: &Rc<Self>, id: &str, title: &str) {
+        let Some(net) = self.st.borrow().net.clone() else { return };
+        let (id, title) = (id.to_string(), title.to_string());
+        std::thread::spawn(move || {
+            let res = net.api.tracks(&[id.clone()]);
+            let _ = slint::invoke_from_event_loop(move || {
+                with_ctx(|c| match res {
+                    Ok(tracks) if !tracks.is_empty() => {
+                        let name = tracks[0].title.clone();
+                        c.play_tracks(tracks, 0, ListKind::Tracks, &format!("track:{id}"), &name);
+                    }
+                    Ok(_) => c.toast(format!("Трек «{title}» недоступен")),
+                    Err(e) => c.toast(format!("Не удалось включить: {e}")),
+                })
+            });
+        });
     }
 
     fn open_card(self: &Rc<Self>, block: &str, i: usize) {
@@ -3379,6 +3426,20 @@ impl Ctx {
                 return self.play_target(&c.target, &c.title);
             }
             self.open_target(&c.target, &c.title);
+        }
+    }
+
+    /// История поиска и карточки: трек — сразу в плеер; альбом/плейлист — play_target; иначе open.
+    fn play_card(self: &Rc<Self>, block: &str, i: usize) {
+        let card = self.st.borrow().cards.get(block).and_then(|c| c.get(i).cloned());
+        let Some(c) = card else {
+            return self.open_card(block, i);
+        };
+        let (kind, _) = c.target.split_once(':').unwrap_or((c.target.as_str(), ""));
+        match kind {
+            "track" => self.open_target(&c.target, &c.title),
+            "album" | "playlist" => self.play_target(&c.target, &c.title),
+            _ => self.open_card(block, i),
         }
     }
 
@@ -5542,9 +5603,30 @@ impl Ctx {
             net.like_saved(track, liked);
             let (track, uid) = (track.clone(), net.uid.clone());
             let _ = slint::invoke_from_event_loop(move || with_ctx(|c| {
-                if c.st.borrow().uid == uid { c.like_toast(&track, liked); }
+                if c.st.borrow().uid != uid {
+                    return;
+                }
+                c.like_toast(&track, liked);
+                if liked {
+                    c.remove_from_dislikes_view(&track.id);
+                }
             }));
         }))));
+    }
+
+    /// Лайк с дизлайков: убрать строку сразу, без ожидания перезагрузки списка.
+    fn remove_from_dislikes_view(self: &Rc<Self>, track_id: &str) {
+        if self.st.borrow().list_key.as_deref() != Some("dislikes") {
+            return;
+        }
+        let Some(data) = self.st.borrow().list_shown.clone() else { return };
+        let Data::List(list) = &*data else { return };
+        if !list.tracks.iter().any(|t| t.id == track_id) {
+            return;
+        }
+        // Сброс показанного списка → refresh подтянет кэш без этого трека.
+        self.st.borrow_mut().list_shown = None;
+        self.refresh_list();
     }
 
     fn dislike(self: &Rc<Self>) {
@@ -6163,6 +6245,7 @@ fn register_extra(app: &App) {
         })
     });
     app.on_open_card(|block, i| with_ctx(|c| c.open_card(&block, i.max(0) as usize)));
+    app.on_play_card(|block, i| with_ctx(|c| c.play_card(&block, i.max(0) as usize)));
     app.on_play_chart(|i| {
         with_ctx(|c| {
             let tracks = c.st.borrow().chart.clone();

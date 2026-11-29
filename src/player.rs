@@ -423,16 +423,11 @@ fn load_track(api: &Api, t: &Track, library: &str) -> Res<Audio> {
     if let Some(path) = t.local_path.as_deref() {
         return load_path(path).ok_or_else(|| format!("нет файла «{}»", t.title));
     }
-    match load_stream(api, t) {
-        Ok(audio) => Ok(audio),
-        Err(e) => match load_saved(library, t) {
-            Some(audio) => {
-                log(format!("поток «{}» не открылся ({e}), играем скачанный файл", t.title));
-                Ok(audio)
-            }
-            None => Err(e),
-        },
+    // Скачанный файл — без ожидания download-info и буфера потока.
+    if let Some(audio) = load_saved(library, t) {
+        return Ok(audio);
     }
+    load_stream(api, t)
 }
 
 fn load_path(path: &str) -> Option<Audio> {
@@ -1735,7 +1730,17 @@ impl Engine {
 
     fn toggle_like(&mut self, t: Track, done: Option<LikeCompleted>) {
         let remove = self.likes.lock().unwrap().contains(&t.id);
+        let was_disliked = !remove && self.dislikes.lock().unwrap().contains(&t.id);
         self.write_reaction(&t, Reaction::Like, remove, done);
+        // Лайк с дизлайка: на сервере тоже снимаем дизлайк, иначе трек вернётся в список.
+        if was_disliked {
+            if let Some(api) = self.api.clone() {
+                let (uid, id) = (self.uid.clone(), t.full_id());
+                let _ = self.bg.send(Box::new(move || {
+                    let _ = api.dislike(&uid, &id, true);
+                }));
+            }
+        }
         // Лайк трека из волны оригинал сообщает и самой волне, чтобы она его учла.
         if self.session.is_empty() {
             return;
@@ -2103,14 +2108,7 @@ impl Engine {
     }
 
     fn prefetch_next(&mut self) {
-        // Следующий трек качаем под конец текущего: не держать в памяти два файла всё время.
-        let near_end = {
-            let s = self.shared.lock().unwrap();
-            s.duration > 0.0 && s.duration - s.position <= 45.0
-        };
-        if !near_end {
-            return;
-        }
+        // Следующий трек готовим сразу после старта текущего — меньше паузы на «Далее».
         let Some(next) = self.queue.front().cloned() else { return };
         let have = self.prefetch.as_ref().map(|(id, _)| *id == next.id).unwrap_or(false);
         if have || self.prefetching.is_some() {

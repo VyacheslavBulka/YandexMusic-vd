@@ -1,7 +1,7 @@
 // Строки: трек, заголовок блока, вкладка, позиция чарта.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, Cover, ArtistLinks, ExplicitMark } from "widgets.slint";
+import { Icons, Icon, Cover, ArtistLinks, ExplicitMark, HeartBurst } from "widgets.slint";
 import { App, TrackItem, ChartRow } from "state.slint";
 
 // Строка трека: обложка 40, название и исполнитель 14/500, лайк 40 и длительность справа.
@@ -148,8 +148,12 @@ export component TrackRow inherits TouchArea {
         }
         like-ta := TouchArea {
             mouse-cursor: MouseCursor.pointer;
-            clicked => { root.like(); }
+            clicked => {
+                if !App.track-liked(item.id, App.likes-revision) { row-like-burst.fire(); }
+                root.like();
+            }
         }
+        row-like-burst := HeartBurst { x: 20px; y: 20px; }
     }
     Rectangle {
         x: like.x - 56px;
@@ -361,7 +365,14 @@ export component AlbumTrackRow inherits Rectangle {
             size: 20px;
             colorize: Theme.controls-color-primary-text-enabled;
         }
-        like-ta := TouchArea { mouse-cursor: MouseCursor.pointer; clicked => { root.like(); } }
+        like-ta := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => {
+                if !App.track-liked(item.id, App.likes-revision) { album-like-burst.fire(); }
+                root.like();
+            }
+        }
+        album-like-burst := HeartBurst { x: 20px; y: 20px; }
     }
     Rectangle {
         x: parent.width - 40px - 8px;

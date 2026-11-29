@@ -1,7 +1,7 @@
 // Страница исполнителя.
 
 import { Theme } from "theme.slint";
-import { Icons, Icon, Cover, Shimmer, NavArrows, ScrollBar } from "widgets.slint";
+import { Icons, Icon, Cover, Shimmer, NavArrows, ScrollBar, HeartBurst } from "widgets.slint";
 import { T, App } from "state.slint";
 import { TrackRow, BlockHeader } from "rows.slint";
 import { Shelf } from "shelf.slint";
@@ -109,9 +109,28 @@ export component ArtistPage inherits Rectangle {
             y: 222px;
             height: 40px;
             spacing: 12px;
-            PillAction { primary: true; icon: Icons.play-small; text: T.t("Слушать"); clicked => { App.artist-play(); } }
+            PillAction {
+                primary: true;
+                icon: App.ar-current >= 0 && App.playing ? Icons.pause : Icons.play-small;
+                text: App.ar-current >= 0 && App.playing ? T.t("Пауза") : T.t("Слушать");
+                clicked => {
+                    if App.ar-current >= 0 { App.play-pause(); }
+                    else { App.artist-play(); }
+                }
+            }
             PillAction { icon: Icons.trailer-small; text: T.t("Трейлер"); clicked => { App.artist-trailer(); } }
-            PillAction { icon: App.ar-liked ? Icons.liked-small : Icons.like-small; clicked => { App.artist-like(); } }
+            like-pill := Rectangle {
+                width: 40px;
+                height: 40px;
+                PillAction {
+                    icon: App.ar-liked ? Icons.liked-small : Icons.like-small;
+                    clicked => {
+                        if !App.ar-liked { ar-like-burst.fire(); }
+                        App.artist-like();
+                    }
+                }
+                ar-like-burst := HeartBurst { x: 20px; y: 20px; }
+            }
             PillAction { icon: App.ar-pinned ? Icons.pin-filled-small : Icons.pin-small; clicked => { App.artist-pin(); } }
             PillAction { icon: Icons.more-small; clicked => { App.open-card("artist-more", 0); } }
         }

@@ -8,7 +8,11 @@ fn playlist_parts(target: &str) -> Option<(&str, &str)> {
 }
 
 pub(super) fn card_target(target: &str) -> SharedString {
-    playlist_parts(target).map(|_| target).unwrap_or_default().into()
+    if playlist_parts(target).is_some() || target.starts_with("album:") {
+        target.into()
+    } else {
+        SharedString::default()
+    }
 }
 
 impl Ctx {
@@ -28,6 +32,12 @@ impl Ctx {
     }
 
     fn playlist_card_action(self: &Rc<Self>, action: PlaylistCardAction, target: &str, title: &str, x: f32, y: f32) {
+        if matches!(action, PlaylistCardAction::Play) {
+            if target.starts_with("album:") || playlist_parts(target).is_some() {
+                self.play_target(target, title);
+            }
+            return;
+        }
         let Some((owner, kind)) = playlist_parts(target) else { return };
         match action {
             PlaylistCardAction::Play => self.play_target(target, title),
