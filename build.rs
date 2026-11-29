@@ -1,9 +1,11 @@
 /// Имя приложения для людей: заголовок окна, трей, диспетчер задач, Discord, список устройств
 /// в аккаунте Яндекса. В коде доступно как `env!("APP_NAME")`.
-const APP_NAME: &str = "YandexMusic VD";
+const APP_NAME: &str = "Яндекс Музыка VD";
+const APP_AUTHOR: &str = "vyachdev";
 
 fn main() {
     println!("cargo:rustc-env=APP_NAME={APP_NAME}");
+    println!("cargo:rustc-env=APP_AUTHOR={APP_AUTHOR}");
     slint_build::compile_with_config(
         "ui/app.slint",
         slint_build::CompilerConfiguration::new().with_style("fluent".into()),
@@ -19,7 +21,7 @@ fn main() {
 /// `icons/app.ico`. Без rc.exe exe собирается без ресурсов.
 #[cfg(windows)]
 mod resources {
-    use super::APP_NAME;
+    use super::{APP_AUTHOR, APP_NAME};
     use std::path::{Path, PathBuf};
 
     pub fn embed() {
@@ -67,10 +69,13 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "{APP_NAME}"
       VALUE "ProductName", "{APP_NAME}"
+      VALUE "CompanyName", "{APP_AUTHOR}"
+      VALUE "LegalCopyright", "Автор: {APP_AUTHOR}"
       VALUE "FileVersion", "{version}"
       VALUE "ProductVersion", "{version}"
       VALUE "InternalName", "{exe}"
       VALUE "OriginalFilename", "{exe}.exe"
+      VALUE "Comments", "Автор и издатель: {APP_AUTHOR}"
     END
   END
   BLOCK "VarFileInfo"

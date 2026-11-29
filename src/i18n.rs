@@ -140,6 +140,7 @@ fn own(lang: &str, s: &str) -> Option<&'static str> {
             "SpolzerMod/yamusic-rs репозиторийінен алынған; өзгерткен — vyachdev.",
         ],
         "Доработал vyachdev" => &["Modified by vyachdev", "vyachdev o‘zgartirdi", "vyachdev өзгертті"],
+        "Автор и издатель: vyachdev" => &["Author and publisher: vyachdev", "Muallif va nashriyotchi: vyachdev", "Автор және баспагер: vyachdev"],
         "неофициальный клиент" => &["unofficial client", "norasmiy mijoz", "ресми емес клиент"],
         "Клипы к трекам" => &["Track clips", "Treklar kliplari", "Трек клиптері"],
         "Кнопка клипа у песен, у которых есть видео в Яндекс Музыке" => &[

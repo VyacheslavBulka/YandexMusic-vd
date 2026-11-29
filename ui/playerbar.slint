@@ -37,7 +37,24 @@ component BarPlayButton inherits TransportButton {
 export component PlayerBar inherits Rectangle {
     property <float> progress: App.duration > 0 ? App.position / App.duration : 0;
     property <float> drag-progress: -1;
-    property <float> shown: drag-progress >= 0 ? drag-progress : progress;
+    // Плавный прогресс: одно анимируемое значение вместо прыгающей width на каждом тике.
+    property <float> smooth-progress: 0;
+    property <bool> progress-snap: false;
+    animate smooth-progress {
+        duration: App.motion && !dragging && App.playing && !progress-snap ? 250ms : 0ms;
+        easing: linear;
+    }
+    changed progress => {
+        if dragging { return; }
+        progress-snap = !App.playing || abs(progress - smooth-progress) > 0.05;
+        smooth-progress = progress;
+        if progress-snap {
+            progress-snap = false;
+        }
+    }
+    property <float> shown: drag-progress >= 0 ? drag-progress : smooth-progress;
+    property <float> like-burst: 0;
+    animate like-burst { duration: App.motion ? 720ms : 0ms; easing: ease-out; }
     property <brush> ink: #ffffff80;
     property <brush> ink-off: #ffffff14;
     property <bool> on: App.has-track;
@@ -72,7 +89,6 @@ export component PlayerBar inherits Rectangle {
             width: parent.width * shown;
             height: parent.height;
             background: #ffffff24;
-            animate width { duration: App.motion && !root.dragging ? 280ms : 0ms; easing: linear; }
         }
         // Полоса прогресса сверху: видна при наведении на плеер.
         if rail-alpha > 0: Rectangle {
@@ -219,7 +235,40 @@ export component PlayerBar inherits Rectangle {
             BarPlayButton { x: c - 32px; y: 20px; }
             TransportButton { x: c + 12px; y: 18px; width: 44px; height: 44px; icon: Icons.next-small; icon-size: 20px; tip: T.t("Следующая песня"); enabled: on; clicked => { App.next(); } }
             TransportButton { x: c + 72px; y: 24px; icon: App.repeat == 2 ? Icons.repeat-one : Icons.repeat; tip: App.repeat == 2 ? T.t("Повтор трека") : T.t("Повтор"); enabled: on; active: App.repeat > 0; ink-hover: self.ink; clicked => { App.cycle-repeat(); } }
-            BarButton { x: c + 120px; y: 18px; width: 44px; height: 44px; icon: App.liked ? Icons.liked : Icons.like; tip: T.t("Нравится"); enabled: on; clicked => { App.like(); } }
+            like-btn := BarButton {
+                x: c + 120px;
+                y: 18px;
+                width: 44px;
+                height: 44px;
+                icon: App.liked ? Icons.liked : Icons.like;
+                tip: T.t("Нравится");
+                enabled: on;
+                clicked => {
+                    if !App.liked {
+                        root.like-burst = 0;
+                        root.like-burst = 1;
+                    }
+                    App.like();
+                }
+            }
+            // Взрыв сердечек при лайке.
+            if like-burst > 0 && like-burst < 1: Rectangle {
+                x: 0; y: 0; width: 0; height: 0;
+                for i in 10: Rectangle {
+                    property <angle> ang: i * 36deg;
+                    property <length> dist: 16px + like-burst * (32px + mod(i, 3) * 12px);
+                    x: like-btn.x + 14px + cos(ang) * dist;
+                    y: like-btn.y + 14px + sin(ang) * dist - like-burst * 16px;
+                    width: 18px;
+                    height: 18px;
+                    opacity: (1 - like-burst) * 0.95;
+                    Icon {
+                        source: Icons.liked;
+                        size: 12px + mod(i, 3) * 3px;
+                        colorize: #ff5a7a;
+                    }
+                }
+            }
 
             // По высоте кнопок справа (y 24, 32 px), чтобы надпись стояла на их середине.
             if on && App.track-format != "": Text {
@@ -317,6 +366,10 @@ export component PlayerBar inherits Rectangle {
 // двойной клик возвращает обычное окно.
 export component MiniPlayer inherits Rectangle {
     property <bool> on: App.has-track;
+    property <float> progress: App.duration > 0 ? App.position / App.duration : 0;
+    property <float> smooth-progress: 0;
+    animate smooth-progress { duration: App.motion && App.playing ? 250ms : 0ms; easing: linear; }
+    changed progress => { smooth-progress = progress; }
     background: on ? App.tint : Theme.background-color-primary-enabled-player;
     animate background { duration: App.motion ? Theme.duration-transition : 0ms; }
 
@@ -336,7 +389,7 @@ export component MiniPlayer inherits Rectangle {
         if on: Rectangle {
             x: 0;
             y: parent.height - 2px;
-            width: App.duration > 0 ? parent.width * App.position / App.duration : 0;
+            width: parent.width * root.smooth-progress;
             height: 2px;
             background: Theme.controls-color-primary-default-enabled;
         }

@@ -196,7 +196,7 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
         "state": fit(&t.artists, TEXT_MAX, "Моя волна"),
         "buttons": [
             { "label": LISTEN_LABEL, "url": url },
-            { "label": fit(env!("APP_NAME"), LABEL_MAX, "yamusic-rs"), "url": PROJECT_URL },
+            { "label": fit(env!("APP_NAME"), LABEL_MAX, "Яндекс Музыка VD"), "url": PROJECT_URL },
         ],
     });
     if playing {
@@ -215,7 +215,7 @@ fn activity(t: &Track, start: i64, end: Option<i64>, playing: bool, listening: b
         "large_image": t.cover_url(400).unwrap_or_else(|| "logo".into()),
         "large_text": album,
         "small_image": "logo",
-        "small_text": fit(env!("APP_NAME"), TEXT_MAX, "yamusic-rs"),
+        "small_text": fit(env!("APP_NAME"), TEXT_MAX, "Яндекс Музыка VD"),
     });
     a
 }

@@ -37,11 +37,11 @@ jobs:
         shell: pwsh
         run: (Get-FileHash target/release/yamusic-rs.exe -Algorithm SHA256).Hash.ToLower()
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v4
         with:
           name: YandexMusic-VD-exe
           path: target/release/yamusic-rs.exe
-          archive: false
+          if-no-files-found: error
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -50,13 +50,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v4
         with:
           name: YandexMusic-VD-exe
           path: dist
       - name: Имя файла для обновлялки
-        run: mv dist/yamusic-rs.exe dist/yamusic-rs.exe
+        run: ls -la dist && test -f dist/yamusic-rs.exe
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/yamusic-rs.exe
           generate_release_notes: true
+          fail_on_unmatched_files: true
