@@ -1777,7 +1777,7 @@ fn reveal(ui: &AppWindow) {
 }
 
 const CHANGELOG: &[&str] = &[
-    "Новая иконка приложения и донат DonationAlerts",
+    "Донат DonationAlerts; логотип — золотая звезда vyachdev",
     "Авторство: основа SpolzerMod/yamusic-rs, доработал vyachdev",
     "Логотип в splash, навбаре, exe и README",
     "Проект переименован в YandexMusic VD (только Windows)",
