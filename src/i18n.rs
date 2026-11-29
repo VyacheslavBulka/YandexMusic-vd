@@ -116,6 +116,14 @@ fn own(lang: &str, s: &str) -> Option<&'static str> {
         "Загрузить трек" => &["Upload track", "Trek yuklash", "Трек жүктеу"],
         "Трек загружен в плейлист" => &["Track uploaded to the playlist", "Trek pleylistga yuklandi", "Трек плейлистке жүктелді"],
         "Не удалось загрузить трек" => &["Could not upload the track", "Trekni yuklab bo‘lmadi", "Тректі жүктеу мүмкін болмады"],
+        "Оригинал SpolzerMod" => &["SpolzerMod original", "SpolzerMod asl", "SpolzerMod түпнұсқа"],
+        "Взято из репозитория SpolzerMod/yamusic-rs; изменил vyachdev." => &[
+            "Based on SpolzerMod/yamusic-rs; modified by vyachdev.",
+            "SpolzerMod/yamusic-rs omboridan olingan; o‘zgartirgan — vyachdev.",
+            "SpolzerMod/yamusic-rs репозиторийінен алынған; өзгерткен — vyachdev.",
+        ],
+        "Доработал vyachdev" => &["Modified by vyachdev", "vyachdev o‘zgartirdi", "vyachdev өзгертті"],
+        "неофициальный клиент" => &["unofficial client", "norasmiy mijoz", "ресми емес клиент"],
         "Клипы к трекам" => &["Track clips", "Treklar kliplari", "Трек клиптері"],
         "Кнопка клипа у песен, у которых есть видео в Яндекс Музыке" => &[
             "Clip button for songs that have a video on Yandex Music",

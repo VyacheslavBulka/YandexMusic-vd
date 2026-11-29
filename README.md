@@ -31,7 +31,10 @@
 **YandexMusic VD** — клиент Яндекс Музыки только для **Windows 10 / 11**.  
 Интерфейс близкий к официальному приложению, но это один нативный exe на Rust (Slint + Skia): меньше памяти, один процесс, без Chromium.
 
-Основано на открытом коде [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs) (GPL-3.0), с доработками этой версии.
+## Авторство
+
+Взято из открытого репозитория [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs) (GPL-3.0).  
+**Изменил и ведёт эту версию — [vyachdev](https://github.com/VyacheslavBulka)** (`YandexMusic VD` / [YandexMusic-vd](https://github.com/VyacheslavBulka/YandexMusic-vd)).
 
 ---
 
@@ -203,4 +206,5 @@ cargo build --release
 ## Лицензия
 
 GNU GPL 3.0 — см. [LICENSE](LICENSE).  
+Исходный код основан на [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs); изменения этой ветки — **vyachdev**.  
 Товарные знаки Яндекса принадлежат их владельцам.

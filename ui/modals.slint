@@ -284,6 +284,7 @@ export component AboutModal inherits Rectangle {
                 AboutLink { text: T.t("Правила рекомендаций (РФ)"); url: "https://music.yandex.ru/legal/recommendations/ru/#music"; }
                 AboutLink { text: T.t("Справка"); url: "https://yandex.ru/support/music/index.html?lang=" + T.lang; }
                 AboutLink { text: T.t("Исходный код"); url: App.repository; }
+                AboutLink { text: T.t("Оригинал SpolzerMod"); url: "https://github.com/SpolzerMod/yamusic-rs"; }
             }
             Rectangle {
                 height: note.preferred-height + 2 * Theme.spacer-size-l;
@@ -292,7 +293,7 @@ export component AboutModal inherits Rectangle {
                 note := Text {
                     x: Theme.spacer-size-l;
                     width: parent.width - 2 * Theme.spacer-size-l;
-                    text: T.t("Неофициальный клиент Яндекс Музыки.") + " " + T.t("Сервис Яндекс Музыка может содержать информацию, не предназначенную для несовершеннолетних.");
+                    text: T.t("Неофициальный клиент Яндекс Музыки.") + " " + T.t("Взято из репозитория SpolzerMod/yamusic-rs; изменил vyachdev.") + " " + T.t("Сервис Яндекс Музыка может содержать информацию, не предназначенную для несовершеннолетних.");
                     wrap: word-wrap;
                     horizontal-alignment: center;
                     font-size: Theme.font-size-label-xs;
@@ -318,6 +319,12 @@ export component AboutModal inherits Rectangle {
                 }
                 Text {
                     text: T.t("Версия ") + App.version;
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-label-xs;
+                    color: Theme.controls-color-primary-text-enabled;
+                }
+                Text {
+                    text: T.t("Доработал vyachdev");
                     horizontal-alignment: center;
                     font-size: Theme.font-size-label-xs;
                     color: Theme.controls-color-primary-text-enabled;

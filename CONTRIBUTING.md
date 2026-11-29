@@ -1,5 +1,8 @@
 # Ветки YandexMusic VD
 
+Основано на [SpolzerMod/yamusic-rs](https://github.com/SpolzerMod/yamusic-rs).  
+Эту ветку Windows / YandexMusic VD ведёт **vyachdev**.
+
 ## `debug`
 Рабочая ветка. Сюда идут все повседневные правки и новые функции.
 

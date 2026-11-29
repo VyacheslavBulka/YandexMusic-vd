@@ -1,10 +1,11 @@
 [package]
 name = "yamusic-rs"
-version = "1.1.16"
+version = "1.1.17"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-only"
-description = "YandexMusic VD — неофициальный клиент Яндекс Музыки для Windows"
+authors = ["vyachdev"]
+description = "YandexMusic VD — неофициальный клиент Яндекс Музыки для Windows (на основе SpolzerMod/yamusic-rs)"
 repository = "https://github.com/VyacheslavBulka/YandexMusic-vd"
 
 [dependencies]
