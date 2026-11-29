@@ -1,55 +1,97 @@
-"""Crop user logo to transparent brand assets + multi-size Windows ICO."""
+"""Crop the app-icon tile from a Windows preview screenshot into brand assets."""
 from __future__ import annotations
 
 import struct
+from io import BytesIO
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(
     r"C:\Users\MTX2024\.cursor\projects\d-yamusic-rs-main\assets"
-    r"\image-a2784c46-27d4-409f-b612-e292ed222058.png"
+    r"\image-88483ac3-c7dc-4193-95c5-7f17528d3bf9.png"
 )
 OUT = ROOT / "icons"
 DOCS = ROOT / "docs"
 
 
-def make_transparent(im: Image.Image) -> Image.Image:
+def is_grey(r: int, g: int, b: int) -> bool:
+    return 20 <= r <= 55 and abs(r - g) <= 6 and abs(g - b) <= 6
+
+
+def is_black(r: int, g: int, b: int) -> bool:
+    return r <= 8 and g <= 8 and b <= 8
+
+
+def is_spark(r: int, g: int, b: int) -> bool:
+    return (r > 160 and g > 70 and b < 120) or (r > 200 and g > 200 and b > 200)
+
+
+def crop_icon(im: Image.Image) -> Image.Image:
     im = im.convert("RGBA")
-    px = im.load()
     w, h = im.size
+    px = im.load()
+
+    # Icon face = near-black / spark pixels below the top chrome, above the slider.
+    xs: list[int] = []
+    ys: list[int] = []
     for y in range(h):
         for x in range(w):
             r, g, b, a = px[x, y]
-            if r < 28 and g < 28 and b < 28:
-                px[x, y] = (r, g, b, 0)
-    return im
+            if a < 8 or is_grey(r, g, b):
+                continue
+            if is_black(r, g, b) or is_spark(r, g, b):
+                # Skip solid black title/chrome strip at the top of the screenshot.
+                if y < 12:
+                    continue
+                # Skip the thin progress bar under the tile.
+                if y > h - 10:
+                    continue
+                xs.append(x)
+                ys.append(y)
+
+    if not xs:
+        raise SystemExit("icon tile not found in source image")
+
+    left, right = min(xs), max(xs)
+    top, bottom = min(ys), max(ys)
+    side = max(right - left + 1, bottom - top + 1)
+    cx = (left + right) // 2
+    cy = (top + bottom) // 2
+    half = (side + 1) // 2
+    box = (
+        max(0, cx - half),
+        max(0, cy - half),
+        min(w, cx - half + side),
+        min(h, cy - half + side),
+    )
+    return im.crop(box)
 
 
-def square_pad(im: Image.Image, margin_ratio: float = 0.06) -> Image.Image:
-    bbox = im.getbbox()
-    if bbox:
-        im = im.crop(bbox)
-    side = max(im.size)
-    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    sq.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2), im)
-    m = max(1, int(side * margin_ratio))
-    canvas = Image.new("RGBA", (side + 2 * m, side + 2 * m), (0, 0, 0, 0))
-    canvas.paste(sq, (m, m), sq)
-    return canvas
+def round_mask(size: int, radius: float) -> Image.Image:
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=radius, fill=255)
+    return mask
+
+
+def to_master(im: Image.Image, size: int = 1024) -> Image.Image:
+    im = im.convert("RGBA")
+    # Any leftover transparency becomes black tile fill.
+    solid = Image.new("RGBA", im.size, (0, 0, 0, 255))
+    solid.paste(im, (0, 0), im)
+    master = solid.resize((size, size), Image.Resampling.LANCZOS)
+    master.putalpha(round_mask(size, radius=size * 0.22))
+    return master
 
 
 def png_bytes(im: Image.Image) -> bytes:
-    from io import BytesIO
-
     buf = BytesIO()
     im.save(buf, format="PNG")
     return buf.getvalue()
 
 
 def write_ico(path: Path, images: list[Image.Image]) -> None:
-    """Write a proper ICO with embedded PNGs (Vista+)."""
     entries = []
     offset = 6 + 16 * len(images)
     blobs = []
@@ -71,20 +113,21 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     DOCS.mkdir(exist_ok=True)
 
-    master = square_pad(make_transparent(Image.open(SRC))).resize(
-        (1024, 1024), Image.Resampling.LANCZOS
-    )
+    tile = crop_icon(Image.open(SRC))
+    print("crop", tile.size)
+    master = to_master(tile)
     master.save(OUT / "brand.png")
     for s in (16, 32, 48, 64, 128, 256, 512):
         master.resize((s, s), Image.Resampling.LANCZOS).save(OUT / f"brand-{s}.png")
 
-    ico_sizes = [16, 24, 32, 48, 64, 128, 256]
     write_ico(
         OUT / "app.ico",
-        [master.resize((s, s), Image.Resampling.LANCZOS) for s in ico_sizes],
+        [master.resize((s, s), Image.Resampling.LANCZOS) for s in (16, 24, 32, 48, 64, 128, 256)],
     )
     master.resize((256, 256), Image.Resampling.LANCZOS).save(DOCS / "logo.png")
-    print("ok", OUT / "brand.png", (OUT / "app.ico").stat().st_size, "bytes")
+    for s, name in ((16, "16"), (32, "32"), (48, "48"), (64, "64"), (128, "128"), (256, "256")):
+        master.resize((s, s), Image.Resampling.LANCZOS).save(ROOT / "packaging" / "icons" / f"{name}.png")
+    print("ok", (OUT / "app.ico").stat().st_size, "bytes")
 
 
 if __name__ == "__main__":

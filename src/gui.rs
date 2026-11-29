@@ -1686,7 +1686,7 @@ fn after_dpi_change() {
     }
 }
 
-const DONATE_URL: &str = "https://pay.cloudtips.ru/p/befb620d";
+const DONATE_URL: &str = "https://www.donationalerts.com/r/vyachby";
 
 /// Картинка блока «Знакомое вам» на странице исполнителя — адрес из FamiliarYou оригинала.
 const FAMILIAR_COVER: &str = "avatars.mds.yandex.net/get-music-misc/2419084/img.65faec7dd0866004f49a38bc/%%";
@@ -1777,8 +1777,9 @@ fn reveal(ui: &AppWindow) {
 }
 
 const CHANGELOG: &[&str] = &[
+    "Новая иконка приложения и донат DonationAlerts",
     "Авторство: основа SpolzerMod/yamusic-rs, доработал vyachdev",
-    "Новый золотой логотип в splash, навбаре, exe и README",
+    "Логотип в splash, навбаре, exe и README",
     "Проект переименован в YandexMusic VD (только Windows)",
     "Офлайн: «Скачанное» — слушайте уже скачанные треки с диска",
     "Сплэш при запуске, плавный выход из полноэкранного плеера",
