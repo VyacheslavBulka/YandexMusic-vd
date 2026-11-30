@@ -1907,10 +1907,16 @@ impl Engine {
                 self.list = Some(l);
             }
             After::Wave(src) => {
+                // Как `start_wave`: сразу новая сессия волны по плейлисту/альбому.
                 self.flush_feedback();
                 self.set_source(src);
                 self.session.clear();
+                self.clone_pending = false;
+                self.restore_last = None;
+                self.fetching = false;
+                self.batch_gen = self.batch_gen.wrapping_add(1);
                 self.feedback("radioStarted", None, None);
+                self.fetch_batch_with(true);
             }
         }
     }
@@ -2515,4 +2521,30 @@ fn wave_drops_list_repeat_and_keeps_track_repeat() {
     engine.cmd(Cmd::Wave(Source::Seed { station: "activity:road-trip".into(), header: String::new(), title: String::new() }));
     assert_eq!(after_list, Repeat::Off);
     assert_eq!(engine.repeat, Repeat::One);
+}
+
+#[cfg(test)]
+#[test]
+fn playlist_end_starts_seeded_wave() {
+    let mut engine = Engine::new(mpsc::channel().0, Default::default(), Default::default(), Arc::new(|| {}), Default::default());
+    let last = crate::api::parse_track(&serde_json::json!({"id":9,"title":"Last"})).unwrap();
+    let seed = Source::Seed {
+        station: "playlist:1_2".into(),
+        header: "Моя волна по плейлисту".into(),
+        title: "Микс".into(),
+    };
+    engine.list = Some(ListPlay {
+        deferred: VecDeque::new(),
+        all: vec![last.clone()],
+        after: After::Wave(seed.clone()),
+    });
+    engine.repeat = Repeat::Off;
+    engine.queue = VecDeque::new();
+    engine.play_from_queue();
+    assert!(engine.list.is_none());
+    assert_eq!(engine.source.station(), Some("playlist:1_2"));
+    assert!(matches!(
+        &engine.source,
+        Source::Seed { header, title, .. } if header == "Моя волна по плейлисту" && title == "Микс"
+    ));
 }

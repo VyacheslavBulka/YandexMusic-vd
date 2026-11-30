@@ -2513,11 +2513,21 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
                 _ => col.likes_preview.clone(),
             };
             let start = tracks.iter().position(|x| x.id == t.id).unwrap_or(0);
+            let uid = c.st.borrow().uid.clone();
+            let after = if uid.is_empty() {
+                After::Wave(Source::Wave)
+            } else {
+                After::Wave(Source::Seed {
+                    station: format!("playlist:{uid}_3"),
+                    header: "Моя волна по плейлисту".into(),
+                    title: "Мне нравится".into(),
+                })
+            };
             c.player.send(Cmd::PlayList {
                 source: Source::List { kind: ListKind::Likes, id: "likes".into(), title: "Мне нравится".into() },
                 tracks,
                 start,
-                after: After::Wave(Source::Wave),
+                after,
             });
             c.start();
         })
@@ -3671,6 +3681,30 @@ impl Ctx {
         self.ui().global::<App>().set_ar_current(cur.map(|i| i as i32).unwrap_or(-1));
     }
 
+    /// Что включить после последнего трека списка: волна по плейлисту/альбому или обычная.
+    fn after_list(kind: ListKind, id: &str, title: &str) -> After {
+        match kind {
+            ListKind::Playlist => {
+                let station = id
+                    .split_once(':')
+                    .map(|(uid, kind)| format!("playlist:{uid}_{kind}"))
+                    .unwrap_or_else(|| format!("playlist:{id}"));
+                After::Wave(Source::Seed {
+                    station,
+                    header: "Моя волна по плейлисту".into(),
+                    title: title.to_string(),
+                })
+            }
+            ListKind::Album => After::Wave(Source::Seed {
+                station: format!("album:{id}"),
+                header: "Моя волна по альбому".into(),
+                title: title.to_string(),
+            }),
+            ListKind::Artist => After::Loop,
+            ListKind::Likes | ListKind::Tracks => After::Wave(Source::Wave),
+        }
+    }
+
     fn play_tracks(self: &Rc<Self>, tracks: Vec<Track>, start: usize, kind: ListKind, id: &str, title: &str) {
         if tracks.is_empty() {
             return;
@@ -3686,7 +3720,7 @@ impl Ctx {
             source: Source::List { kind, id: id.to_string(), title: title.to_string() },
             tracks,
             start,
-            after: After::Wave(Source::Wave),
+            after: Self::after_list(kind, id, title),
         });
         self.start();
     }
