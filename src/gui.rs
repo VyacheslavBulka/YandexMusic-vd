@@ -3102,7 +3102,9 @@ fn recolor(src: &SharedPixelBuffer<Rgba8Pixel>, c: [u8; 3]) -> Image {
     Image::from_rgba8(out)
 }
 
-const BLOB_URL: &str = "https://avatars.mds.yandex.net/get-music-misc/2419084/img.69c4e2a11982013a65e2121b/400x400";
+// 1000×1000 вместо 400×400: статичное пятно меньше пикселится на широком окне.
+const BLOB_URL: &str = "https://avatars.mds.yandex.net/get-music-misc/2419084/img.69c4e2a11982013a65e2121b/1000x1000";
+const BLOB_PX: u32 = 1000;
 
 fn card_from_artist(a: &crate::api::Artist) -> Card {
     Card {
@@ -5334,7 +5336,7 @@ impl Ctx {
                 return;
             }
             let w = self.ui.clone();
-            self.images.get(BLOB_URL, 400, move |img| {
+            self.images.get(BLOB_URL, BLOB_PX, move |img| {
                 with_ctx(|c| {
                     c.st.borrow_mut().blob_src = img.to_rgba8();
                     c.st.borrow_mut().vibe_key = None;
